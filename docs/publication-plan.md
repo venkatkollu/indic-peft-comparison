@@ -1,0 +1,162 @@
+# Publication extension plan
+
+Status date: 21 December 2026. Basis: current repo (`paper/paper.tex` 14 pages,
+252 evaluated runs) and `next to do .txt`.
+
+## Where the project stands
+
+- Analysis and paper are complete for the first version: 108 validation + 108
+  held-out test + 36 hybrid runs; all tables/figures regenerate on CPU from
+  `results/` (`analysis/no_gpu_extension.py`, `tokenizer_analysis.py`,
+  `make_tables.py`, `make_figures.py`).
+- Kaggle holds the notebooks with outputs (private, T4). Kaggle MCP is now
+  connected to this repo (`docs/kaggle-mcp-setup.md`).
+- Blocking items before any submission are administrative, from
+  `paper/SUBMISSION.md`: CRediT confirmed by all co-authors, affiliation check,
+  public repo URL, citation checks, and the corresponding-author question.
+- The weakest points a reviewer will raise: only 2 languages / 1 backbone /
+  1 task / 3 seeds; collapse at 100 and 1000 examples is unexplained; ranking
+  claims rest on sign tests, not a model.
+
+## Plan (in order)
+
+### Phase 0 - Repository and provenance (no compute, 1-2 days)
+
+1. Confirm or change corresponding author, and get written agreement on the CRediT
+   table (Appendix A) from every co-author. Do this before new results exist.
+2. Make the Kaggle notebooks public (or export them) and link them from README
+   and the paper as the run archive. The adapters (`~830 MB`) stay on Kaggle, not
+   in git.
+3. Check the repo URL is public and `main` matches `paper/paper.pdf`.
+4. Verify `liu2024dora` (ICML 2024) and the Antolic & Babac 2027 entry.
+5. Update `paper/SUBMISSION.md` status once the above is done.
+
+### Phase 1 - Statistics upgrade (no GPU, 2-3 days)
+
+1. **Mixed-effects model** (`analysis/mixed_effects.py`): replace sign-test
+   inference with
+   `macro-F1 ~ method * language * log(budget) + (1|seed)` (plus a second model
+   for test split). Report the method x budget x language interaction term and
+   use it as the paper's central statistical claim. Emit CSV in
+   `results/11-no-gpu-extensions/` and a table in `paper/tables/`.
+2. **Collapse mechanism audit** (zero GPU): compare class balance of the sampled
+   training sets (50/100/1000) against the population 1/3 split, and check
+   correlation with the 24 collapsed runs. Decision gate: if imbalance explains
+   collapse, run the stratified re-runs in Phase 2; if not, report the negative
+   result and stop looking there.
+3. Extend `make_tables.py` / `make_figures.py` for any new artifacts.
+
+### Phase 2 - Targeted Kaggle T4 re-runs (about 2-3 GPU-hours, 3-5 days)
+
+Run from Kaggle notebooks (MCP tools: `create_notebook_session`, `save_notebook`,
+`get_notebook_session_status`, `download_notebook_output`):
+
+1. **Seeds 5 at the unstable budgets 100 and 1,000 only**:
+   2 budgets x 2 languages x 3 methods x 2 new seeds = 24 validation + 24 test
+   runs. Directly strengthens the cells reviewers probe most (Kendall's W was
+   0.11 there).
+2. **Stratified re-run of the collapsed cells** (only if Phase 1.2 says
+   imbalance matters): about 20 cells, 3 seeds each.
+3. **New baselines at reduced budgets**: AdaLoRA and VeRA at 500 / 2,000 / 20,000,
+   both languages, 3 seeds = 36 validation + 36 test runs. Pre-empts
+   "why not compare against X".
+4. **Optional: hybrid at test for the new seeds** (keeps hybrid section honest).
+
+Budget: primary grid was 140 GPU-min for 108 runs on one T4. These runs are
+smaller-budget and should fit in about 2-3 T4 hours.
+
+### Phase 3 - New languages (4-9 GPU-hours, 1-2 weeks of evenings)
+
+Order by payoff per GPU-hour:
+
+1. **Tokenizer fragmentation first (free, CPU)**: extend
+   `analysis/tokenizer_analysis.py` to Bengali, Tamil, Urdu, Swahili, Hungarian
+   (HuRTE premise/hypothesis text). A real subwords/word number for Hungarian and
+   Urdu is needed before writing anything.
+2. **Urdu** (script-controlled pair with Hindi: same language family, Perso-Arabic
+   script; XNLI `ur` 3-way). Full 6 budgets x 3 seeds x 3 methods = 108
+   validation + 108 test runs (~2-3 T4 hours). This isolates *script* from
+   *language*.
+3. **Bengali and Tamil** (both in IndicXNLI; you already predicted their
+   crossover in the Discussion). Same 108+108 grid per language (~2-3 T4 hours
+   each).
+4. **Hungarian via HuRTE** (out-of-family, agglutinative, Latin script;
+   **2-way** task). Report as a paired case study, not merged into the 3-way
+   grid. Data is 2,131 train / 242 dev, so budgets 50-2,000 only: 3 methods x
+   3 seeds x 4 budgets = 36 runs. Re-binarized Hindi/Telugu is the optional
+   second comparison.
+5. **Swahili**: keep as stretch only. Do not promise it in the abstract.
+
+Each new language needs: data-prep notebook -> sweep -> test eval -> results CSVs
+under `results/13-new-languages/` (or per language) -> updated `make_tables` and
+`make_figures` -> README table.
+
+### Phase 4 - Paper rewrite (1 week)
+
+1. Change framing from "two Indic languages" to "three South Asian languages
+   spanning two scripts and one script-controlled pair" (Urdu+Hindi), with
+   Bengali/Tamil and the Hungarian case study.
+2. Replace the sign-test section with the mixed-effects results; report
+   interaction terms and effect sizes.
+3. Add the collapse-imbalance result and the new baselines table.
+4. Update title, abstract, threats to validity, and `paper/SUBMISSION.md`
+   metadata (page count, figures, tables).
+5. Rebuild PDF: `python3 analysis/make_tables.py && python3 analysis/make_figures.py &&
+   cd paper && pdflatex paper.tex && pdflatex paper.tex`.
+
+### Phase 5 - Submission (after Phase 0-4)
+
+- Keep the fast track: a workshop version (ICON / LoResMT / LoResLM, 4-8 pages)
+  gives a citable accept sooner.
+- Journal version with the new languages: **ACM TALLIP** (best fit), **Natural
+  Language Engineering**, **Journal of Intelligent Information Systems**,
+  **PeerJ Computer Science**.
+- arXiv: update the preprint after the extension so the priority date is public.
+- Do not target ACL/EMNLP main or TACL for a 3-seed, 1-backbone study.
+
+## Decision gates before spending GPU time
+
+| Gate | Check | If no |
+|---|---|---|
+| G1 | CRediT + corresponding author agreed in writing | Stop. Do not extend a paper whose ownership is not settled. |
+| G2 | Phase 1.2 shows imbalance explains collapse | Skip stratified re-runs, report negative result. |
+| G3 | Urdu tokenizer/token numbers computed and data loads | Do Bengali/Tamil first; Urdu after. |
+| G4 | Kaggle weekly GPU quota available | Schedule Phase 2 and 3 across 2 weeks. |
+
+## Kaggle MCP tools by phase
+
+- Phase 0: `search_notebooks`, `get_notebook_info`, `list_notebook_files`,
+  `download_notebook_output`.
+- Phase 1: not needed (local CPU).
+- Phase 2/3: `create_notebook_session`, `get_notebook_session_status`,
+  `save_notebook`, `list_notebook_session_output`, `download_notebook_output`,
+  `download_notebook_output_zip`, `download_dataset`, `get_accelerator_quota`.
+
+Helper for one-off calls without an agent session:
+`scripts/kaggle_mcp_call.py <tool> '<json>'`.
+
+## Execution status (21 December 2026)
+
+### Phase 0 - repository and provenance
+
+| Item | Status | Evidence / action |
+|---|---|---|
+| 1. CRediT + corresponding author | **OPEN (human)** | Confirmation text prepared in `docs/author-confirmation.md`. Written replies from all five authors are still needed. |
+| 2. Notebooks public / exported and linked | **PARTIAL** | Notebooks 00-10 are exported in `notebooks/`; README and the paper now point to that run archive. Kaggle copies are still private. The Kaggle MCP has 76 tools but no notebook-visibility update tool, so making them public needs the Kaggle web UI (or a deliberate new push/version). |
+| 3. Public repo URL and `main` matches PDF | **FAIL** | Repo is public (GitHub API: `private: false`, HTTP 200), but `origin/main` is commit `5016b1b` and has no `paper/`, `analysis/`, or `results/11-12`. The local paper/analysis work is uncommitted and not pushed. Commit and push before submission. |
+| 4. Verify DoRA and Antolic citations | **DONE** | DoRA verified: ICML 2024, PMLR 235:32100-32121 (bibitem updated). Antolic & Bagic Babac verified: J. Intell. Inf. Syst. 65(1), Article 3 (2027; online 27 Nov 2026), doi:10.1007/s10844-026-01097-w. Fixed the misspelled surname (`Babic` to `Bagic`) and the issue number in `paper/paper.tex`. |
+| 5. Update `paper/SUBMISSION.md` | **DONE** | Status and blocking-item notes updated with the checks above. |
+
+### Phase 1 - statistics upgrade
+
+| Item | Status | Result |
+|---|---|---|
+| 1. Mixed-effects model | **DONE** | `analysis/mixed_effects.py` writes `results/11-no-gpu-extensions/15_mixed_effects_coefficients.csv` and `16_mixed_effects_tests.csv`; `make_tables.py` writes `paper/tables/tab_mixed.tex`. Three-way interaction is not significant: validation LRT chi-square = 0.064, df = 2, p = 0.969; test chi-square = 0.081, df = 2, p = 0.960; excluding collapsed runs p = 0.953. Seed random-intercept variance is effectively zero with 3 seeds. OLS sensitivity clustered by cell: p = 0.700 (validation), 0.594 (test). Main effects: log2 budget +0.053 per doubling (p < 0.001); Telugu -0.063 (p = 0.024); DoRA vs LoRA and IA3 vs LoRA not significant. |
+| 2. Collapse class-balance audit | **DONE** | `analysis/collapse_balance_audit.py` writes files 17-18; `make_tables.py` writes `paper/tables/tab_collapse_balance.tex`. Reconstruction matches the Kaggle `02-data-preprocessingv2` processed parquet exactly (sample IDs and labels) for all 12 language x budget cells. Subsets are stratified; maximum deviation from 1/3 is 1.33 pp at budget 50, and Hindi/Telugu have identical class counts at every budget. Overall Spearman rho = 0.598 (p = 0.040) is confounded by budget; partial rho controlling log2 budget = -0.100 (p = 0.770). **Gate G2: imbalance does not explain collapse; skip the stratified re-runs in Phase 2.** |
+| 3. Extend table/figure scripts | **DONE (tables)** | `make_tables.py` now also reads files 15-18 and writes `tab_mixed.tex` and `tab_collapse_balance.tex` (not yet wired into `paper.tex`; that is Phase 4). No new figure was added because no new figure is needed for these two tables. |
+
+### Gate status
+
+- **G1 (CRediT + corresponding author):** still OPEN. Do not submit until written replies are recorded.
+- **G2 (imbalance explains collapse):** answered NO; stratified re-runs are removed from Phase 2 scope.
+- **G3, G4:** unchanged; G4 quota check returned 108,000 s GPU allowed, 0 s used for this cycle (refresh 26 Dec 2026).

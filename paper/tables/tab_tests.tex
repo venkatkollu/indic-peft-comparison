@@ -1,0 +1,12 @@
+\begin{tabular}{llccc}
+\toprule
+Comparison & Scope & Wins & $p$ (sign test) & Mean $\Delta$ macro-F1 \\
+\midrule
+\ia{} vs best baseline & all 12 cells & 8/12 & 0.388 & +0.029 \\
+\ia{} vs best baseline & budget $\ge$ 500 & 7/8 & 0.070 & +0.055 \\
+\ia{} $-$ LoRA & seed-paired, Hindi & 10/18 & 0.815 & +0.033 \\
+\ia{} $-$ LoRA & seed-paired, Telugu & 9/18 & 1.000 & +0.040 \\
+LoRA $-$ DoRA & seed-paired, Hindi & 9/18 & 1.000 & +0.007 \\
+LoRA $-$ DoRA & seed-paired, Telugu & 7/18 & 0.481 & -0.011 \\
+\bottomrule
+\end{tabular}

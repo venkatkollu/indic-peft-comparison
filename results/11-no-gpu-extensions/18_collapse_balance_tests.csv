@@ -1,0 +1,4 @@
+test,n,statistic,p_value,note
+spearman_max_dev_vs_collapse_rate,12,0.5983818301781235,0.03983504757882584,12 language x budget cells; confounded by budget (small budgets have larger integer rounding)
+spearman_min_class_share_vs_collapse_rate,12,-0.5187398868055212,0.08398250228892118,min class share is the opposite tail of the same rounding deviation
+partial_spearman_max_dev_vs_collapse_rate_controlling_log2_budget,12,-0.09976564344229476,0.7704018150888128,rank residuals after linear adjustment for rank(log2 budget); no residual association

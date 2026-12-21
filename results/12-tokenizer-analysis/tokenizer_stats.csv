@@ -1,0 +1,3 @@
+language,script_family,examples,whitespace_words,tokens_per_example_mean,tokens_per_example_median,tokens_per_example_p95,subwords_per_word_mean,pct_words_split_ge2,pct_words_split_ge3,pct_single_char_pieces,pct_examples_truncated_128,max_tokens
+hi,Hindi (Devanagari),3340,70006,48.530239520958084,47.0,77.0,1.4385338399565752,27.723337999600034,10.570522526640573,8.73634414102374,0.0,119
+te,Telugu (Telugu script),3340,43924,49.31317365269461,48.0,80.0,2.3256989345232673,60.44986795373828,37.14142609962663,16.330425195624173,0.059880239520958084,128

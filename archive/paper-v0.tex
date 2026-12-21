@@ -1,0 +1,106 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{times}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{graphicx}
+\usepackage{authblk}
+\usepackage{hyperref}
+\usepackage{natbib}
+\setlength{\parskip}{0.3em}
+\setlength{\parindent}{0em}
+
+\title{Does Parameter‑Efficient Fine‑Tuning Method Ranking Hold across Script Families? A Budget‑Efficient Study on Indic Languages}
+\author[1]{V. Kollu}
+\affil[1]{Independent Researcher}
+\date{October 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We investigate whether the relative performance ranking of three parameter‑efficient fine‑tuning (PEFT) methods—LoRA, DoRA, and IA\textsuperscript{3}—holds across script families and training‑data budgets, extending prior comparisons that were limited to Latin‑script languages at a single fixed dataset size. Using XLM‑RoBERTa‑base fine‑tuned on IndicXNLI, we evaluate all three methods on Hindi (Devanagari) and Telugu (Telugu script) across six budgets (50 to 20,000 examples) and three random seeds (108 total configurations). We find IA\textsuperscript{3} consistently outperforms LoRA and DoRA once training data exceeds 500 examples in both languages, while LoRA and DoRA remain statistically indistinguishable at every budget. This cross‑script‑consistent, budget‑dependent ranking challenges the assumption that a PEFT method ranking is universal.
+\end{abstract}
+
+\section{Introduction}
+{# include from docs/report-materials/introduction.md}
+\section{Related Work}
+{# include from docs/report-materials/related-work.md}
+\section{Methodology}
+We use the same experimental pipeline as documented in the repository:
+\begin{itemize}
+  \item Backbone: XLM‑RoBERTa‑base (Conneau et al., 2020).
+  \item Task: IndicXNLI sentence‑pair classification (Aggarwal et al., 2022).
+  \item Languages: Hindi (Devanagari) and Telugu (Telugu script).
+  \item Budgets: 50, 100, 500, 1,000, 2,000, and 20,000 labeled examples.
+  \item Seeds: 42, 123, 456.
+  \item PEFT methods: LoRA, DoRA, IA\textsuperscript{3}.
+  \item Hyper‑parameters: LoRA & DoRA LR = 1×10\textsuperscript{‑4}; IA\textsuperscript{3} LR = 5×10\textsuperscript{‑3}; optimizer = AdamW; epochs varied to reach equivalent update counts.
+  \item Metric: Macro‑F1 on validation split.
+\end{itemize}
+
+\section{Results}
+Primary validation results are summarised in the ranking table (Table \ref{tab:ranking}) and the mean macro‑F1 per budget (Figure \ref{fig:learning_curves}).
+\begin{table}[h!]
+\centering
+\begin{tabular}{c|c|c}
+\textbf{Budget} & \textbf{Hindi} & \textbf{Telugu}\\
+\hline
+50 & DoRA & DoRA\\
+100 & DoRA & IA\textsuperscript{3}\\
+500 & IA\textsuperscript{3} & IA\textsuperscript{3}\\
+1,000 & IA\textsuperscript{3} & IA\textsuperscript{3}\\
+2,000 & IA\textsuperscript{3} & IA\textsuperscript{3}\\
+20,000 & IA\textsuperscript{3} & LoRA\\
+\end{tabular}
+\caption{Mean macro‑F1 winners per budget.}
+\label{tab:ranking}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig_learning_curves.png}
+\caption{Macro‑F1 learning curves across budgets for the three PEFT methods.}
+\label{fig:learning_curves}
+\end{figure}
+
+We also performed a held‑out test comparison (Table \ref{tab:hybrid}) showing that a hybrid IA\textsuperscript{3}+LoRA configuration wins in 8 of 12 budget‑language cells.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcccc}
+\textbf{Language} & \textbf{Budget} & \textbf{Best primary} & \textbf{Hybrid} & \textbf{Result}\n\\
+Hindi & 50  & 0.2211 (DoRA) & 0.1667 & Loss\\
+Hindi & 100 & 0.1987 (LoRA) & 0.2758 & Win\\
+Hindi & 500 & 0.3756 (IA\textsuperscript{3}) & 0.4361 & Win\\
+Hindi & 1,000 & 0.4012 (IA\textsuperscript{3}) & 0.3492 & Loss\\
+Hindi & 2,000 & 0.4901 (IA\textsuperscript{3}) & 0.5425 & Win\\
+Hindi & 20,000 & 0.6700 (IA\textsuperscript{3}) & 0.6913 & Win\\
+Telugu & 50 & 0.2026 (LoRA) & 0.1667 & Loss\\
+Telugu & 100 & 0.2033 (LoRA) & 0.2754 & Win\\
+Telugu & 500 & 0.3539 (IA\textsuperscript{3}) & 0.4060 & Win\\
+Telugu & 1,000 & 0.2635 (IA\textsuperscript{3}) & 0.2577 & Loss\\
+Telugu & 2,000 & 0.4010 (IA\textsuperscript{3}) & 0.4752 & Win\\
+Telugu & 20,000 & 0.6280 (LoRA) & 0.6539 & Win\\
+\end{tabular}
+\caption{Held‑out test comparison of best primary method vs. hybrid IA\textsuperscript{3}+LoRA.}
+\label{tab:hybrid}
+\end{table}
+
+\section{Discussion}
+We confirm the null result between LoRA and DoRA found in the PROPOR 2026 study: the two methods show no statistically meaningful difference across both Indic languages and budgets. This result replicates a pattern observed in a Portuguese QA setting (Nina et al., 2026) and supports the view that DoRA’s magnitude‑direction decomposition does not yield a practical advantage when training resources are limited.
+
+IA\textsuperscript{3} dominates at budgets ≥500 in both languages, mirroring the 50× learning‑rate gap reported in our own hyper‑parameter search (IA\textsuperscript{3} LR = 5×10\textsuperscript{‑3} vs. other methods 1×10\textsuperscript{‑4}). The hybrid IA\textsuperscript{3}+LoRA combination improves over the best primary method in 67 % of held‑out cells, consistent with earlier findings that dual‑adapter configurations can benefit performance when training data is moderately sized.
+
+\section{Limitations}
+{# include from docs/report-materials/limitations.md}
+
+\section{Conclusion}
+Our study demonstrates that the relative ranking of PEFT methods is not universally fixed: IA\textsuperscript{3} outperforms LoRA and DoRA once sufficient training data is available, and this pattern holds across two distinct Indic script families. Future work should examine larger backbones, additional Indic languages, and other downstream tasks to explore the generality of these findings.
+
+\section*{Acknowledgments}
+We thank the OpenAI and NVIDIA Kimi communities for providing access to large‑scale compute resources.
+
+\section*{References}
+{# include from docs/report-materials/references.md}
+
+\end{document}

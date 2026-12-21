@@ -1,0 +1,35 @@
+# Results index
+
+Only small text/CSV files live here. Trained weights (adapters + classifier heads)
+were moved to `artifacts/` (gitignored, ~830 MB) and are indexed by
+`05-full-experiment-sweep/adapter_manifest.csv`. No reported number needs them.
+
+| Dir | Contents | Produced by |
+|---|---|---|
+| `04-hyperparameter-search/` | pooled LR sweep raw results and the chosen LRs (1e-4 LoRA/DoRA, 5e-3 IA³) | notebook 04 |
+| `05-full-experiment-sweep/` | `experiment_results.csv` — the 108 primary runs, one row each (F1, accuracy, params, time, memory, epochs, LR) | notebook 05 |
+| `06-results-analysis/` | corrected summaries: `summary_with_ci.csv`, `ranking_table.csv`, `collapsed_runs.csv`, `rank_order_changes.csv`, `compute_efficiency.csv` | notebook 06 |
+| `07-test-set-evaluation/` | 108 held-out test runs | notebook 07 |
+| `08-hybrid-ia3-lora/` | 36 hybrid training runs | notebook 08 |
+| `09-hybrid-test-eval/` | 36 hybrid held-out test runs | notebook 09 |
+| `10-final-comparison/` | hybrid vs best single method, all-method test summary | notebook 10 |
+| `11-no-gpu-extensions/` | **new analysis** — AULC, critical budget, sign tests, rank stability, cost, collapse rates, robustness (files 01-14), mixed-effects models (15-16), collapse class-balance audit (17-18); read `FINDINGS.md` first | `analysis/no_gpu_extension.py`, `analysis/mixed_effects.py`, `analysis/collapse_balance_audit.py` |
+| `12-tokenizer-analysis/` | tokenizer fragmentation for Hindi and Telugu | `analysis/tokenizer_analysis.py` |
+
+## Which file should I read first?
+
+- **The paper's claims:** `11-no-gpu-extensions/FINDINGS.md`
+- **Raw primary runs:** `05-full-experiment-sweep/experiment_results.csv`
+- **Published means with intervals:** `06-results-analysis/summary_with_ci.csv`
+- **Collapse rates:** `11-no-gpu-extensions/08_collapse_rates_wilson.csv`
+- **Mixed-effects model:** `11-no-gpu-extensions/16_mixed_effects_tests.csv`
+- **Class-balance audit:** `11-no-gpu-extensions/17_collapse_class_balance_audit.csv`
+
+## Notes
+
+- `06-results-analysis/README.md` explains the CI construction and why
+  `rank_order_changes.csv` is descriptive only.
+- All means include collapsed runs. `11-no-gpu-extensions/14_ranking_robustness_excluding_collapsed.csv`
+  gives the sensitivity check (top method unchanged in 10/12 cells).
+- Every table and figure in `paper/` is generated from these files by
+  `analysis/make_tables.py` and `analysis/make_figures.py`; no number is hand-typed.

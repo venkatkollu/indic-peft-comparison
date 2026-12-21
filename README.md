@@ -1,123 +1,108 @@
-# PEFT Ranking Across Indic Script Families
+# Reliability, Not Ranking: PEFT comparison on two Indic languages
 
-> Final project overview for the IndicXNLI PEFT study, including the primary LoRA/DoRA/IA³ sweep and the hybrid IA³+LoRA follow-up.
+Benchmark of **LoRA**, **DoRA** and **IA³** on XLM-RoBERTa-base for Hindi (Devanagari)
+and Telugu (Telugu script), sweeping the annotation budget from 50 to 20,000 examples
+with three seeds: **252 evaluated runs** in total (108 validation, 108 held-out test,
+36 hybrid IA³+LoRA).
 
-## Current status
+The paper argues that PEFT method rankings are *budget- and reliability-conditioned*
+rather than properties of the methods. Manuscript: [`paper/paper.pdf`](paper/paper.pdf).
 
-This repository contains the full reproducible study and the final comparison workflow.
-The primary analysis is the validation-set study in notebooks 00–06, while notebooks
-07–10 cover held-out test evaluation and the hybrid method comparison.
+## Headline findings
 
-The authoritative interpretation is in [docs/validated-results.md](docs/validated-results.md).
-The project history and continuation notes are in [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+| Finding | Evidence |
+|---|---|
+| LoRA and DoRA are indistinguishable | paired differences +0.008 (Hindi) and −0.011 (Telugu), sign tests p = 1.000 / 0.481; DoRA costs 38% more GPU time and 2.1% more parameters |
+| IA³ leads only the mid-budget band | 7/8 cells at budgets ≥ 500 (p = 0.070, mean Δ = +0.055); loses Telugu at 20k |
+| The ranking reverses between languages | Kendall τ = **−1.0** at 20k: Hindi orders IA³ > DoRA > LoRA, Telugu orders LoRA > DoRA > IA³ |
+| Collapse is common and non-monotone | 24/108 runs (22.2%): 66.7% at 100, 38.9% at 1k, 0% at 500/2k/20k; method-independent (8/7/9) |
+| No cost-dominant method | IA³ best per parameter (rank 1 in 6/6 cells), LoRA best on wall-clock, DoRA last on both |
+| Telugu is far more fragmented | 2.33 subwords/word vs 1.44 for Hindi, but only 1.6% more tokens per example |
 
-## Primary findings
-
-### 1) Primary validation-set results (source of truth for the main study)
-
-These are the validated results from the main LoRA/DoRA/IA³ sweep on the validation split.
-They are not the held-out test-set results.
-
-| Budget | Hindi winner | Telugu winner |
-|-------:|-------------|--------------|
-|     50 | DoRA        | DoRA         |
-|    100 | DoRA        | IA³          |
-|    500 | IA³         | IA³          |
-|  1,000 | IA³         | IA³          |
-|  2,000 | IA³         | IA³          |
-| 20,000 | IA³         | LoRA         |
-
-Important: this table reflects the main validation analysis only. See
-[docs/validated-results.md](docs/validated-results.md) for the supported claims,
-caveats, and limitations.
-
-### 2) Hybrid comparison on the held-out test set
-
-This is a separate analysis that compares the hybrid IA³+LoRA method against the best
-primary method for each budget-language cell.
-
-The final notebook is [notebooks/10-final-comparison.ipynb](notebooks/10-final-comparison.ipynb).
-The generated comparison outputs are in [results/10-final-comparison](results/10-final-comparison).
-
-Verified head-to-head result on the test set:
-
-- Hybrid wins 8/12 budget-language cells
-- Win rate: 67%
-- Wins occur at budgets 100, 500, 2000, and 20000 in both languages
-- Losses occur at budget 50 and budget 1000 in both languages
-- The 50-budget loss is collapse-driven; the 1000-budget loss is a real IA³-specific effect
-
-This is a separate, test-set result. It should not be mixed with the validation-set table above.
+The paper deliberately does **not** claim a significant win for IA³. The strongest
+results are the LoRA/DoRA null and the reliability analysis.
 
 ## Repository layout
 
-```text
-notebooks/
-  00-environment-setup.ipynb
-  01-dataset-validation.ipynb
-  02-data-preprocessingv2.ipynb
-  03-experimental-infrastructure-validation.ipynb
-  04-hyperparameter-search.ipynb
-  05-full-experiment-sweep.ipynb
-  06-results-analysis.ipynb
-  07-test-set-evaluation.ipynb
-  08-hybrid-formal.ipynb
-  09-hybrid-test-evaluation.ipynb
-  10-final-comparison.ipynb
-
-results/
-  04-hyperparameter-search/
-  05-full-experiment-sweep/
-  06-results-analysis/
-  07-test-set-evaluation/
-  08 — Hybrid IA3+LoRA/
-  09 — Hybrid test-set eval/
-  10-final-comparison/
-  final_learning_curves.png
-
-docs/
-  PROJECT_STATUS.md
-  validated-results.md
-  report-materials/
-
-LICENSE
-requirements.txt
+```
+paper/            manuscript source (paper.tex), compiled PDF, figures, generated tables
+analysis/         six scripts for the paper's numbers and the Phase 1 extensions
+  no_gpu_extension.py     AULC, critical budget, sign tests, rank stability,
+                          cost, collapse rates, robustness
+  tokenizer_analysis.py   tokenizer fragmentation (CPU only, no model weights)
+  mixed_effects.py        mixed-effects model (1|seed) for validation and test
+  collapse_balance_audit.py  class-balance check of the sampled training sets
+  make_tables.py          every LaTeX table, from the CSVs
+  make_figures.py         every figure, from the CSVs
+results/          result CSVs only (small, all text) — see results/README.md
+data/             gap_matrix.csv: coded literature comparison
+docs/             validated-results.md, extension-roadmap.md, gap-matrix.md,
+                  kaggle-mcp-setup.md, publication-plan.md
+scripts/          kaggle_mcp_bridge.py / kaggle_mcp_call.py (Kaggle MCP setup)
+notebooks/        run archive: original experiment notebooks 00–10 (provenance)
+artifacts/        trained adapters + classifier heads (gitignored, ~830 MB, local only)
+archive/          superseded capstone report, PDFs, legacy project copy
 ```
 
-## Key artifacts
-
-- Primary raw results: `results/05-full-experiment-sweep/experiment_results.csv`
-- Corrected validation summary: `results/06-results-analysis/summary_with_ci.csv`
-- Corrected rankings: `results/06-results-analysis/ranking_table.csv`
-- Final held-out comparison outputs: `results/10-final-comparison/`
-- Final learning-curve plot: `results/final_learning_curves.png`
-
-## Getting started
+## Reproduce every table and figure
 
 ```bash
-# Clone the repository
-git clone https://github.com/venkatkollu/indic-peft-comparison.git
-cd indic-peft-comparison
-
-# Install dependencies
 pip install -r requirements.txt
+
+python3 analysis/no_gpu_extension.py      # writes results/11-no-gpu-extensions/
+python3 analysis/mixed_effects.py         # mixed-effects models (validation, test)
+python3 analysis/collapse_balance_audit.py  # needs IndicXNLI train JSON (~430 MB)
+python3 analysis/tokenizer_analysis.py    # writes results/12-tokenizer-analysis/
+python3 analysis/make_tables.py           # writes paper/tables/
+python3 analysis/make_figures.py        # writes paper/figures/
+
+cd paper && pdflatex paper.tex && pdflatex paper.tex
 ```
 
-The notebooks were executed on Kaggle and contain Kaggle-specific input paths.
-Download IndicXNLI and recreate the processed subsets with notebooks 01–02 before
-rerunning notebooks 04–06 or the later test/hybrid notebooks.
+No GPU is needed for any of the above. `tokenizer_analysis.py` uses only the
+XLM-RoBERTa tokenizer (no model weights, no forward pass) and reads IndicXNLI from
+the local HuggingFace cache. The only step that required a GPU was the original
+sweep, already completed; its raw outputs live in `results/`.
 
-## Reproducibility notes
+## Data provenance
 
-- Validation results are based on the stored primary sweep and should be interpreted
-  using the caveats in [docs/validated-results.md](docs/validated-results.md).
-- Test-set notebooks operate on saved outputs in `results/07-test-set-evaluation/`
-  and `results/09 — Hybrid test-set eval/`.
-- The hybrid notebook uses a dual-LR setup that was not validated with the same LR
-  search protocol used for the primary methods; that asymmetry should be disclosed.
-- The trained PEFT adapter weights are not committed to the repository; only the
-  adapter config files are stored with the experiment artifacts.
+- **Model:** `xlm-roberta-base` (278M), frozen backbone + trained classification head.
+- **Data:** IndicXNLI (Aggarwal et al., 2022). Validation split fixed for reporting;
+  released test split used for held-out evaluation.
+- **Budgets:** 50, 100, 500, 1k, 2k, 20k examples. **Seeds:** 42, 123, 456.
+- **Optimisation:** LoRA/DoRA lr 1e-4, IA³ lr 5e-3, batch 32, epochs
+  10/10/10/5/5/3, max length 128, one Tesla T4, 140 GPU-minutes for the primary grid.
+- **Adapters:** `results/05-full-experiment-sweep/adapter_manifest.csv` indexes all
+  108 adapters (rank, alpha, target modules, paths).
+
+## Statistical policy
+
+Three seeds cannot support pairwise significance tests. We report 95% t-intervals as
+descriptions of seed variation, use exact binomial sign tests over
+language × budget cells for consistency claims, and report effect sizes everywhere.
+Collapsed runs are retained in all means.
+
+Phase 1 adds a mixed-effects model (`analysis/mixed_effects.py`). Its three-way
+method × language × log-budget interaction is not significant (validation LRT
+p = 0.969; held-out test p = 0.960), and the seed random-intercept variance is
+effectively zero with three seeds. The Phase 1 collapse audit shows that the
+sampled training sets are stratified and near-balanced, so class imbalance does
+not explain collapse. These results are in `results/11-no-gpu-extensions/` and
+`paper/tables/tab_mixed.tex`, `tab_collapse_balance.tex`; they are not yet wired
+into the manuscript (Phase 4).
+
+## Citation
+
+```bibtex
+@article{kollu2026peftindic,
+  title  = {Reliability, Not Ranking: A Budget-Conditioned Comparison of LoRA,
+            DoRA and IA3 for Two Indic Languages},
+  author = {Kollu, Venkat and Bindu, Nune and Jaiswal, Yash and Manoj, Suri},
+  year   = {2026},
+  note   = {Under review. Code: https://github.com/venkatkollu/indic-peft-comparison}
+}
+```
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+MIT — see [LICENSE](LICENSE).

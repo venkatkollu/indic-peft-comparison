@@ -1,0 +1,13 @@
+language,budget,top_all_runs,top_valid_only,n_valid_lora,n_valid_dora,n_valid_ia3,same_top
+hi,50,dora,ia3,3,3,1,False
+hi,100,dora,dora,1,1,1,True
+hi,500,ia3,ia3,3,3,3,True
+hi,1000,ia3,ia3,1,2,3,True
+hi,2000,ia3,ia3,3,3,3,True
+hi,20000,ia3,ia3,3,3,3,True
+te,50,dora,dora,3,3,0,True
+te,100,ia3,ia3,1,1,1,True
+te,500,ia3,ia3,3,3,3,True
+te,1000,ia3,dora,1,1,3,False
+te,2000,ia3,ia3,3,3,3,True
+te,20000,lora,lora,3,3,3,True

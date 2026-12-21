@@ -1,5 +1,13 @@
 # Final project results summary
 
+> **Note (December 2026).** This document is the provenance record for the capstone
+> study. The manuscript in `paper/` now uses a stricter framing: several claims
+> below were narrowed after the no-compute re-analysis. For the current, corrected
+> interpretation start at `results/11-no-gpu-extensions/FINDINGS.md` and
+> `paper/paper.pdf`. In particular, the validation ranking table in this file is
+> descriptive only, and ``IA3 consistently outperforms'' is not supported: see
+> `results/11-no-gpu-extensions/04_consistency_tests.csv`.
+
 This document consolidates the full evidence from the maintained project: the
 primary validation sweep and the later hybrid held-out test comparison. It is
 intended to be the one-page summary for reporting and interpretation.
@@ -53,8 +61,8 @@ The hybrid IA³+LoRA experiments are kept in the active project tree under:
 - `notebooks/08-hybrid-formal.ipynb`
 - `notebooks/09-hybrid-test-evaluation.ipynb`
 - `notebooks/10-final-comparison.ipynb`
-- `results/08 — Hybrid IA3+LoRA/`
-- `results/09 — Hybrid test-set eval/`
+- `results/08-hybrid-ia3-lora/`
+- `results/09-hybrid-test-eval/`
 - `results/10-final-comparison/`
 
 These are follow-on analyses and should be interpreted as a supplemental,
