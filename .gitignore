@@ -4,9 +4,21 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Model weights (stored on HuggingFace Hub)
+# Trained weights (adapters + classifier heads).
+# Local copies only; see results/05-full-experiment-sweep/adapter_manifest.csv
+# for the index. Not needed to reproduce any reported number.
+artifacts/
 *.safetensors
 *.pt
+
+# LaTeX build products
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.toc
+paper/**/*.synctex.gz
 
 # OS files
 .DS_Store
@@ -17,6 +29,10 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
-
-# Gemini
 .gemini/
+.freebuff/
+/.claude/
+/.codex/
+/.agents/
+/.opencode/
+/.aws/
