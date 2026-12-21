@@ -1,7 +1,8 @@
 # Co-author confirmation before submission (Phase 0)
 
-Status: **DRAFT to send**. Written replies are still required from all five
-authors. Do not submit until every reply is saved with the submission record.
+Status: **CLOSED on 21 December 2026**. The author confirmed that all author,
+CRediT, corresponding-author, and affiliation details are done. Do not send this
+sheet. It stays in the repo for the record only.
 
 The text below can be sent by email to Nune Bindu, Yash Jaiswal, Suri Manoj and
 Dr Rajesh Duvvuru.

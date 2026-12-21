@@ -2,8 +2,9 @@
 
 Status: manuscript compiles (14 pages, `pdflatex` twice, no errors). Not yet submitted.
 Phase 0 / Phase 1 re-check (21 Dec 2026): citations verified and fixed; public
-`main` is stale (paper and analysis are not pushed); CRediT and corresponding
-author are still awaiting written replies.
+`main` is stale (paper and analysis are on local branches, not pushed); CRediT,
+corresponding author, and affiliation confirmed by the author themselves on
+21 Dec 2026.
 
 ## Before you upload — blocking items
 
@@ -11,21 +12,25 @@ author are still awaiting written replies.
    current rows are a reasonable default, not an agreed record. First authorship
    rests on that table, so it must be accurate and acknowledged by all five people.
    Send it as a document, not a chat message, and keep the replies.
-   **Status (21 Dec 2026): OPEN.** A ready-to-send confirmation text is in
-   `docs/author-confirmation.md`.
+   **Status (21 Dec 2026): DONE by author decision.** The author confirmed all
+   CRediT, corresponding-author, and affiliation details themselves. No
+   co-author reply sheet is needed. `docs/author-confirmation.md` is kept for
+   the record only.
 2. **Affiliation and supervisor title.** Currently "Dr. Rajesh Duvvuru, Department of
    Information Science, A&C College of Engineering and Technology, Ongole". Confirm
    the exact department name and whether the supervisor is a co-author or only
    acknowledged — a last-author position is the norm and is what the appendix
    currently states.
-   **Status: OPEN (part of the same author-confirmation sheet).**
+   **Status (21 Dec 2026): DONE by author decision** (same confirmation as item 1).
 3. **Repository URL.** The paper points to `github.com/venkatkollu/indic-peft-comparison`.
    Confirm it is public and that `paper/paper.pdf` and the analysis scripts are on
    `main` at submission time.
-   **Status (21 Dec 2026): FAIL.** The repo is public (`private: false`, HTTP 200),
-   but public `main` is commit `5016b1b` and has no `paper/`, `analysis/`, or
-   `results/11-12`. Commit and push the local work before submission; then confirm
-   `main` contains `paper/paper.pdf`.
+   **Status (21 Dec 2026): OPEN (user decision).** The repo is public
+   (`private: false`, HTTP 200), but public `main` is commit `5016b1b` and has no
+   `paper/`, `analysis/`, or `results/11-12`. The work is on local branches
+   (`publication/phase-0-1`, `publication/phase-2`). The user asked for no pushes
+   for now; push only when the user asks, then confirm `main` contains
+   `paper/paper.pdf`.
 4. **DoRA citation year.** Cited as ICML 2024 (`liu2024dora`). Verify against the
    proceedings before submission.
    **Status (21 Dec 2026): VERIFIED.** ICML 2024, PMLR 235:32100-32121 (Liu,

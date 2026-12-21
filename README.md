@@ -8,6 +8,9 @@ with three seeds: **252 evaluated runs** in total (108 validation, 108 held-out 
 The paper argues that PEFT method rankings are *budget- and reliability-conditioned*
 rather than properties of the methods. Manuscript: [`paper/paper.pdf`](paper/paper.pdf).
 
+**Working on this repo?** Read [`WORK_LOG.md`](WORK_LOG.md) first. It lists the
+current branch, what changed last, and what is next.
+
 ## Headline findings
 
 | Finding | Evidence |
@@ -26,19 +29,22 @@ results are the LoRA/DoRA null and the reliability analysis.
 
 ```
 paper/            manuscript source (paper.tex), compiled PDF, figures, generated tables
-analysis/         six scripts for the paper's numbers and the Phase 1 extensions
+analysis/         scripts for the paper's numbers and extensions
   no_gpu_extension.py     AULC, critical budget, sign tests, rank stability,
                           cost, collapse rates, robustness
   tokenizer_analysis.py   tokenizer fragmentation (CPU only, no model weights)
   mixed_effects.py        mixed-effects model (1|seed) for validation and test
   collapse_balance_audit.py  class-balance check of the sampled training sets
+  validate_phase2.py      checks Phase 2 outputs after Kaggle download
   make_tables.py          every LaTeX table, from the CSVs
   make_figures.py         every figure, from the CSVs
 results/          result CSVs only (small, all text) — see results/README.md
 data/             gap_matrix.csv: coded literature comparison
 docs/             validated-results.md, extension-roadmap.md, gap-matrix.md,
                   kaggle-mcp-setup.md, publication-plan.md
-scripts/          kaggle_mcp_bridge.py / kaggle_mcp_call.py (Kaggle MCP setup)
+phase2/           Phase 2 Kaggle notebooks and runbook (seeds 5, new baselines)
+scripts/          kaggle_mcp_bridge.py / kaggle_mcp_call.py (Kaggle MCP setup),
+                  build_phase2_notebooks.py (builds phase2/*.ipynb)
 notebooks/        run archive: original experiment notebooks 00–10 (provenance)
 artifacts/        trained adapters + classifier heads (gitignored, ~830 MB, local only)
 archive/          superseded capstone report, PDFs, legacy project copy
@@ -63,6 +69,14 @@ No GPU is needed for any of the above. `tokenizer_analysis.py` uses only the
 XLM-RoBERTa tokenizer (no model weights, no forward pass) and reads IndicXNLI from
 the local HuggingFace cache. The only step that required a GPU was the original
 sweep, already completed; its raw outputs live in `results/`.
+
+## Next runs (Phase 2)
+
+Phase 2 adds two seeds (789, 1011) at the unstable budgets (100 and 1,000) and
+two new baselines (AdaLoRA, VeRA) at budgets 500 / 2,000 / 20,000. The code is
+in `phase2/` (runbook: `phase2/README.md`); these GPU runs are not started yet.
+After the Kaggle outputs are copied to `results/13-phase2-extensions/`, run
+`python3 analysis/validate_phase2.py`.
 
 ## Data provenance
 
