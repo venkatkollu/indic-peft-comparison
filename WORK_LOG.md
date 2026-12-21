@@ -92,3 +92,7 @@ New entries go at the bottom. Use `YYYY-MM-DD HH:MM UTC — branch — change �
   a missing directory (FAIL, exit 1), and one dropped row (FAIL, exit 1).
   Updated `README.md` and `results/README.md` with the Phase 2 pointers. Next:
   review the diff and commit on `publication/phase-2` (no push).
+- 2026-12-21 — `publication/phase-2` — Committed the Phase 2 setup as
+  `efdb16b`. Next: run `phase2/01-seeds5.ipynb` on Kaggle T4, then
+  `phase2/02-new-baselines.ipynb`; copy outputs to
+  `results/13-phase2-extensions/` and run `analysis/validate_phase2.py`.
