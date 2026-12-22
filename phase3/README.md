@@ -109,8 +109,21 @@ For each language (`prefix` = `ur`, `bn`, `ta`, or `hu`):
 - `<prefix>_test_results.csv` (`54` rows for `ur`/`bn`/`ta`; absent for `hu`)
 - `<prefix>_environment.json`
 
-Adapters stay on Kaggle (`<prefix>_adapters/`), not needed for analysis. Copy the
-CSV/JSON files into `results/14-new-languages/` after all four complete.
+Adapters stay on Kaggle (`<prefix>_adapters/`), not needed for analysis. Also
+copy `manifest.json` and `audit.csv` from `phase3-00-data-prep`'s
+`data/processed/` folder. Put all files in `results/14-new-languages/` after all
+four complete.
+
+## Validate after download
+
+```bash
+python3 analysis/validate_phase3.py
+```
+
+The validator checks file presence, row counts, exact run keys, duplicate rows,
+LRs, epoch schedule, metric ranges, trainable-parameter counts (3-way head =
+592,899 params; 2-way head differs by 769), environment metadata, and the
+data-prep manifest/audit. Fix any `FAIL` line before analysis.
 
 ## Runtime, resume and session safety
 
