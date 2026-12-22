@@ -125,6 +125,12 @@ LRs, epoch schedule, metric ranges, trainable-parameter counts (3-way head =
 592,899 params; 2-way head differs by 769), environment metadata, and the
 data-prep manifest/audit. Fix any `FAIL` line before analysis.
 
+Then build summary CSVs 01-06:
+
+```bash
+python3 analysis/phase3_analysis.py
+```
+
 ## Runtime, resume and session safety
 
 - 3-way language: ~70 min training + ~10 min validation/test/preflight on one
