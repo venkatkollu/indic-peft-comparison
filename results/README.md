@@ -15,7 +15,7 @@ were moved to `artifacts/` (gitignored, ~830 MB) and are indexed by
 | `10-final-comparison/` | hybrid vs best single method, all-method test summary | notebook 10 |
 | `11-no-gpu-extensions/` | **new analysis** — AULC, critical budget, sign tests, rank stability, cost, collapse rates, robustness (files 01-14), mixed-effects models (15-16), collapse class-balance audit (17-18); read `FINDINGS.md` first | `analysis/no_gpu_extension.py`, `analysis/mixed_effects.py`, `analysis/collapse_balance_audit.py` |
 | `12-tokenizer-analysis/` | tokenizer fragmentation for Hindi and Telugu | `analysis/tokenizer_analysis.py` |
-| `13-phase2-extensions/` | **planned** — Phase 2 outputs: seeds 5 at budgets 100/1,000 (24 validation + 24 test) and AdaLoRA/VeRA LR search + baselines (64 search + 36 validation + 36 test); not downloaded yet | `phase2/01-seeds5.ipynb`, `phase2/02-new-baselines.ipynb` (Kaggle T4); check with `analysis/validate_phase2.py` |
+| `13-phase2-extensions/` | **Phase 2 done** — seeds 5 at 100/1,000 (24 validation + 24 test), AdaLoRA/VeRA LR search (64) + baselines (36 validation + 36 test), plus analysis files 01-06 and `FINDINGS.md` (read first) | Kaggle `phase2/01-seeds5.ipynb`, `phase2/02-new-baselines.ipynb`; `analysis/phase2_analysis.py` |
 
 ## Which file should I read first?
 
@@ -28,8 +28,9 @@ were moved to `artifacts/` (gitignored, ~830 MB) and are indexed by
 
 ## Notes
 
-- `13-phase2-extensions/` is empty until the Phase 2 Kaggle runs finish. Expected
-  files and checks are in `phase2/README.md` and `analysis/validate_phase2.py`.
+- **Phase 2 results:** `13-phase2-extensions/FINDINGS.md` (seeds 5 and AdaLoRA/VeRA baselines)
+- `13-phase2-extensions/` is validated and complete: run `python3 analysis/validate_phase2.py`
+  and `python3 analysis/phase2_analysis.py` to reproduce its summary CSVs.
 
 - `06-results-analysis/README.md` explains the CI construction and why
   `rank_order_changes.csv` is descriptive only.

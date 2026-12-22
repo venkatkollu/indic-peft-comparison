@@ -1,6 +1,6 @@
 # Publication extension plan
 
-Status date: 21 December 2026. Basis: current repo (`paper/paper.tex` 14 pages,
+Status date: 22 December 2026. Basis: current repo (`paper/paper.tex` 14 pages,
 252 evaluated runs) and `next to do .txt`.
 
 ## Where the project stands
@@ -186,11 +186,11 @@ Helper for one-off calls without an agent session:
 
 | Item | Status | Evidence / action |
 |---|---|---|
-| 1. Seeds 5 at budgets 100 and 1,000 | **CODE READY** | `phase2/01-seeds5.ipynb` (24 validation + 24 test runs; new seeds 789, 1011). Not run yet. |
+| 1. Seeds 5 at budgets 100 and 1,000 | **DONE** | `phase2/01-seeds5.ipynb` completed on Kaggle T4 (24 validation + 24 held-out test runs, no errors). Combined 5-seed results: at 100, 21/30 runs collapse and Kendall's W = 0.040 in both languages; Hindi 1,000 is a clear IA3 cell (0.358 val vs 0.206 DoRA / 0.199 LoRA; W = 0.750; 0/5 collapsed for IA3); Telugu 1,000 stays unstable (IA3 0.256, LoRA 0.203, DoRA 0.202; W = 0.070). See `results/13-phase2-extensions/FINDINGS.md`. |
 | 2. Stratified re-runs | **SKIPPED** | Gate G2: imbalance does not explain collapse. |
-| 3. AdaLoRA and VeRA baselines | **CODE READY** | `phase2/02-new-baselines.ipynb`: 64-run LR search at budget 2,000, then 36 validation + 36 test runs at 500 / 2,000 / 20,000. Not run yet. |
-| 4. Hybrid test for new seeds (optional) | **DEFERRED** | Not in current scope; decide after the core Phase 2 runs pass validation. |
-| 5. Validate downloaded outputs | **READY** | `analysis/validate_phase2.py` waits for files in `results/13-phase2-extensions/`. |
+| 3. AdaLoRA and VeRA baselines | **DONE** | `phase2/02-new-baselines.ipynb` completed on Kaggle T4: 64/64 LR search runs (chosen LRs AdaLoRA 5e-4, VeRA 1e-2) + 36 validation + 36 held-out test runs, no errors. Neither baseline wins any of the 6 cells; AdaLoRA is close only at 20k (hi 0.637, te 0.574), VeRA collapses in 2/3 Telugu 20k seeds (mean 0.291). |
+| 4. Hybrid test for new seeds (optional) | **DEFERRED** | Not in current scope; decide after Phase 3 or before the paper rewrite. |
+| 5. Validate downloaded outputs | **DONE** | All 6 result files copied to `results/13-phase2-extensions/`; `python3 analysis/validate_phase2.py` exits 0 (PASS: 24/24, 64, 36/36 counts, keys, LR choice, epochs, ranges). `analysis/phase2_analysis.py` writes summary files 01-06 and `FINDINGS.md` is written. |
 
 ### Gate status
 

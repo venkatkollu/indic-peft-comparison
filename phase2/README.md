@@ -1,7 +1,9 @@
 # Phase 2 — targeted Kaggle T4 re-runs
 
-Code is ready. GPU runs are **not** started yet. See `WORK_LOG.md` for the
-current state and the change log.
+Code is ready and the runs are **complete** (22 December 2026). Results and
+validation are in `results/13-phase2-extensions/`; see `FINDINGS.md` there.
+The instructions below are kept for reproducing the Kaggle runs. See
+`WORK_LOG.md` for the current state and the change log.
 
 Scope (from `docs/publication-plan.md`):
 

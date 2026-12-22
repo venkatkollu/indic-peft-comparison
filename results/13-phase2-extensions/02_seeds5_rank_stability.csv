@@ -1,0 +1,7 @@
+scope,language,budget,kendall_w_across_seeds,mean_range_f1,kendall_tau_hi_te
+within_cell_5seeds,hi,100,0.04,0.0142982,
+within_cell_5seeds,hi,1000,0.75,0.16045720000000002,
+within_cell_5seeds,te,100,0.04,0.016784000000000004,
+within_cell_5seeds,te,1000,0.07,0.12172079999999999,
+hi_vs_te_5seed_means,hi/te,100,,,1.0
+hi_vs_te_5seed_means,hi/te,1000,,,0.33333333333333337

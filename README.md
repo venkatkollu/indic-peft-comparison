@@ -70,13 +70,14 @@ XLM-RoBERTa tokenizer (no model weights, no forward pass) and reads IndicXNLI fr
 the local HuggingFace cache. The only step that required a GPU was the original
 sweep, already completed; its raw outputs live in `results/`.
 
-## Next runs (Phase 2)
+## Phase 2 runs (complete, 22 December 2026)
 
-Phase 2 adds two seeds (789, 1011) at the unstable budgets (100 and 1,000) and
-two new baselines (AdaLoRA, VeRA) at budgets 500 / 2,000 / 20,000. The code is
-in `phase2/` (runbook: `phase2/README.md`); these GPU runs are not started yet.
-After the Kaggle outputs are copied to `results/13-phase2-extensions/`, run
-`python3 analysis/validate_phase2.py`.
+Phase 2 added two seeds (789, 1011) at the unstable budgets (100 and 1,000) and
+two new baselines (AdaLoRA, VeRA) at budgets 500 / 2,000 / 20,000. Both Kaggle
+T4 notebooks finished without errors; outputs are in
+`results/13-phase2-extensions/` (validation PASS; see `FINDINGS.md` there).
+The code and runbook stay in `phase2/`. To reproduce the checks:
+`python3 analysis/validate_phase2.py && python3 analysis/phase2_analysis.py`.
 
 ## Data provenance
 

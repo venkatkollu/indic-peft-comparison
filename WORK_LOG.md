@@ -23,7 +23,7 @@ It says what is happening, what is next, and what changed last.
 | Local work branches | `publication/phase-0-1` (`183b9d4`), `publication/phase-2` (current) |
 | Phase 0 | Done, except the public `main` push (not allowed by the user) |
 | Phase 1 | Done (mixed-effects model, collapse audit, tables, citations) |
-| Phase 2 | **Setup done — code is ready, GPU runs not started** |
+| Phase 2 | **COMPLETE and validated 22 Dec 2026 (24+24 seeds5 runs, 64 LR search, 36+36 baseline runs)** |
 | Phase 3 | Not started (new languages: tokenizer analysis, Urdu, Bengali, Tamil, Hungarian) |
 | Phase 4 | Not started (paper rewrite) |
 | Phase 5 | Not started (submission) |
@@ -34,19 +34,16 @@ Do not ask for co-author reply sheets again. Gate G1 is closed.
 
 ## What is next
 
-1. Run the two Phase 2 notebooks on Kaggle with a T4 GPU:
-   - `phase2/01-seeds5.ipynb` — 2 new seeds (789, 1011) at budgets 100 and 1,000
-     for LoRA, DoRA and IA3 (24 validation + 24 test runs).
-   - `phase2/02-new-baselines.ipynb` — LR search for AdaLoRA and VeRA at
-     budget 2,000, then 3 seeds at budgets 500 / 2,000 / 20,000
-     (64 search runs + 36 validation + 36 test runs).
-2. Download the Kaggle output files into `results/13-phase2-extensions/`.
-3. Run `python3 analysis/validate_phase2.py` and fix any mismatch.
-4. Update `docs/publication-plan.md`, `results/README.md`, and this log with
-   the real results.
-5. Then start Phase 3 (tokenizer fragmentation for new languages, then Urdu).
+1. Phase 3 tokenizer fragmentation for new languages (CPU only, no GPU):
+   Bengali, Tamil, Urdu, Swahili, Hungarian (HuRTE). Gate G3 needs these numbers
+   before any Urdu training notebook.
+2. Then write the Phase 3 training notebooks (Urdu first, then Bengali/Tamil,
+   Hungarian case study) and run them on Kaggle T4.
+3. Phase 4 paper rewrite (not yet started): wire Phase 2 tables/results, mixed
+   effects with Phase 2 data, and the new languages into `paper/paper.tex`.
 
-The exact runbook is in `phase2/README.md`.
+The exact Phase 2 runbook is in `phase2/README.md`; Phase 2 findings are in
+`results/13-phase2-extensions/FINDINGS.md`.
 
 ## Decision gates
 
@@ -66,7 +63,7 @@ The exact runbook is in `phase2/README.md`.
 | `phase2/README.md` | Runbook, inputs, outputs, validation steps |
 | `analysis/validate_phase2.py` | Checks downloaded Phase 2 files before analysis |
 | `scripts/build_phase2_notebooks.py` | Builds the two notebooks from readable Python cell sources |
-| `results/13-phase2-extensions/` | Target folder for downloaded Phase 2 CSV/JSON files (not created yet) |
+| `results/13-phase2-extensions/` | Downloaded Phase 2 outputs, summary files 01-06, and `FINDINGS.md` |
 
 ## Change log
 
@@ -96,3 +93,9 @@ New entries go at the bottom. Use `YYYY-MM-DD HH:MM UTC — branch — change �
   `efdb16b`. Next: run `phase2/01-seeds5.ipynb` on Kaggle T4, then
   `phase2/02-new-baselines.ipynb`; copy outputs to
   `results/13-phase2-extensions/` and run `analysis/validate_phase2.py`.
+- 2026-12-21 — `publication/phase-2` — Pushed both Phase 2 notebooks to Kaggle as private GPU T4 notebooks (`venkatkolluu/phase2-01-seeds5`, `venkatkolluu/phase2-02-new-baselines`); both are QUEUED. No repo code changed; staging metadata is in `/tmp/kaggle_phase2/`. Next: wait for completion, download the 6 result files into `results/13-phase2-extensions/`, and run `analysis/validate_phase2.py`.
+- 2026-12-21 — `publication/phase-2` — `phase2-01-seeds5` completed on Kaggle T4: 24 validation + 24 test runs, no errors. Downloaded `seeds5_validation_results.csv`, `seeds5_test_results.csv`, `seeds5_environment.json` into `results/13-phase2-extensions/`. Next: wait for `phase2-02-new-baselines` (LR search + 36 validation + 36 test), download its 5 outputs, run `analysis/validate_phase2.py`.
+- 2026-12-21 17:22 UTC — `publication/phase-2` — `phase2-02-new-baselines` is still RUNNING on Kaggle T4 and has reached LR search run 51/64 (VeRA, Telugu, seed 42). No errors in the log so far. Next: finish the LR search, then the 36 baseline validation + 36 test runs; download the 5 outputs and run `analysis/validate_phase2.py`.
+- 2026-12-21 17:36 UTC — `publication/phase-2` — `phase2-02-new-baselines` finished its LR search on Kaggle T4: 64/64 successful runs, no errors. Chosen LRs by best mean validation macro-F1: AdaLoRA 5e-4, VeRA 1e-2. The 36 baseline validation runs have started (500 / 2,000 / 20,000 x 3 seeds x 2 languages x 2 methods). Next: wait for the notebook to finish, download the 5 outputs, run `analysis/validate_phase2.py`.
+- 2026-12-21 18:01 UTC — `publication/phase-2` — 40-minute monitoring window ended. `phase2-02-new-baselines` is still RUNNING on Kaggle T4 with no errors: 64/64 LR search runs done, chosen LRs AdaLoRA 5e-4 / VeRA 1e-2, and 13/36 baseline runs complete (14/36 started). Remaining: 22 baseline runs (about 50-55 min) plus 36 test runs. `results/13-phase2-extensions/` has the 3 seeds5 files only; the 5 baseline files and `analysis/validate_phase2.py` wait for notebook completion.
+- 2026-12-22 — `publication/phase-2` — Downloaded the completed `phase2-02-new-baselines` Kaggle outputs (64 LR-search + 36 validation + 36 test runs) into `results/13-phase2-extensions/`. `python3 analysis/validate_phase2.py` passes (PASS). Added `analysis/phase2_analysis.py` and wrote summary files 01-06 plus `FINDINGS.md`: 5-seed budget-100 cells stay noise (Kendall W 0.040, 21/30 collapsed); Hindi 1,000 is a clear IA3 cell (0.358 val, W 0.750, 0/5 collapsed); Telugu 1,000 stays unstable (W 0.070); AdaLoRA/VeRA win no cell, VeRA collapses 2/3 at Telugu 20k. Updated `docs/publication-plan.md`, `results/README.md`, `README.md`, `phase2/README.md`, and this log. Next: run Phase 3 tokenizer fragmentation for Bengali, Tamil, Urdu, Swahili, and Hungarian (HuRTE).

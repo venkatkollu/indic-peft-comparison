@@ -1,0 +1,11 @@
+{
+  "phase": "2a-seeds5",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "transformers": "5.20.2",
+  "datasets": "4.8.5",
+  "peft": "0.21.2",
+  "sklearn": "1.6.1",
+  "cuda_available": true,
+  "gpu": "Tesla T4"
+}
