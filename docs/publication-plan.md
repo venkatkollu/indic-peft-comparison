@@ -105,17 +105,18 @@ Order by payoff per GPU-hour:
    in XLM-R). Token overhead vs Hindi: Bengali +6.4%, Tamil +2.0%, Urdu -0.35%,
    Swahili -7.6%, Hungarian +67.4%.
 2. **Urdu** (script-controlled pair with Hindi: same language family, Perso-Arabic
-   script; XNLI `ur` 3-way). Full 6 budgets x 3 seeds x 3 methods = 108
-   validation + 108 test runs (~2-3 T4 hours). This isolates *script* from
-   *language*.
+   script; XNLI `ur` 3-way). Full 6 budgets x 3 seeds x 3 methods = **54
+   validation + 54 test runs** (~80 min on one T4; see `phase3/README.md`).
+   This isolates *script* from *language*.
 3. **Bengali and Tamil** (both in IndicXNLI; you already predicted their
-   crossover in the Discussion). Same 108+108 grid per language (~2-3 T4 hours
-   each).
+   crossover in the Discussion). Same 54 validation + 54 test runs per language
+   (~80 min on one T4 each).
 4. **Hungarian via HuRTE** (out-of-family, agglutinative, Latin script;
    **2-way** task). Report as a paired case study, not merged into the 3-way
-   grid. Data is 2,131 train / 242 dev, so budgets 50-2,000 only: 3 methods x
-   3 seeds x 4 budgets = 36 runs. Re-binarized Hindi/Telugu is the optional
-   second comparison.
+   grid. Data is 2,132 train / 243 validation (official test split is
+   unlabeled), so budgets 50/100/500/1000/2000 only: 3 methods x 3 seeds x
+   5 budgets = **45 validation runs, no test** (~20-25 min on one T4).
+   Re-binarized Hindi/Telugu is the optional second comparison.
 5. **Swahili**: keep as stretch only. Do not promise it in the abstract.
 
 Each new language needs: data-prep notebook -> sweep -> test eval -> results CSVs
