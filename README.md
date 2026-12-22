@@ -21,6 +21,7 @@ current branch, what changed last, and what is next.
 | Collapse is common and non-monotone | 24/108 runs (22.2%): 66.7% at 100, 38.9% at 1k, 0% at 500/2k/20k; method-independent (8/7/9) |
 | No cost-dominant method | IA³ best per parameter (rank 1 in 6/6 cells), LoRA best on wall-clock, DoRA last on both |
 | Telugu is far more fragmented | 2.33 subwords/word vs 1.44 for Hindi, but only 1.6% more tokens per example |
+| Phase 2 confirms ranking instability | 5-seed budget 100 stays noise (Kendall W 0.04); Hindi 1k is IA3-led (W 0.75); AdaLoRA/VeRA win no cell |
 
 The paper deliberately does **not** claim a significant win for IA³. The strongest
 results are the LoRA/DoRA null and the reliability analysis.

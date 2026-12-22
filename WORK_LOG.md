@@ -24,7 +24,7 @@ It says what is happening, what is next, and what changed last.
 | Phase 0 | Done, except the public `main` push (not allowed by the user) |
 | Phase 1 | Done (mixed-effects model, collapse audit, tables, citations) |
 | Phase 2 | **COMPLETE and validated 22 Dec 2026 (24+24 seeds5 runs, 64 LR search, 36+36 baseline runs)** |
-| Phase 3 | Not started (new languages: tokenizer analysis, Urdu, Bengali, Tamil, Hungarian) |
+| Phase 3 | **IN PROGRESS** — tokenizer fragmentation for bn/ta/ur/sw/hu DONE (22 Dec); training notebooks not started |
 | Phase 4 | Not started (paper rewrite) |
 | Phase 5 | Not started (submission) |
 
@@ -34,12 +34,14 @@ Do not ask for co-author reply sheets again. Gate G1 is closed.
 
 ## What is next
 
-1. Phase 3 tokenizer fragmentation for new languages (CPU only, no GPU):
-   Bengali, Tamil, Urdu, Swahili, Hungarian (HuRTE). Gate G3 needs these numbers
-   before any Urdu training notebook.
-2. Then write the Phase 3 training notebooks (Urdu first, then Bengali/Tamil,
-   Hungarian case study) and run them on Kaggle T4.
-3. Phase 4 paper rewrite (not yet started): wire Phase 2 tables/results, mixed
+1. Phase 3 training notebooks (GPU, not yet written): verify `ur` train/val
+   splits in a data-prep notebook, then the Urdu sweep (108 validation + 108
+   test), then Bengali and Tamil (108+108 each). For Hungarian use
+   `max_length=256` (HuRTE pairs truncate 21.8% at 128) and keep it as a 2-way
+   paired case study. Tokenizer numbers are in
+   `results/12-tokenizer-analysis/FINDINGS.md`; note Urdu is low-fertility
+   (1.34 subwords/word), so treat it as a script-controlled null/weak contrast.
+2. Phase 4 paper rewrite (not yet started): wire Phase 2 tables/results, mixed
    effects with Phase 2 data, and the new languages into `paper/paper.tex`.
 
 The exact Phase 2 runbook is in `phase2/README.md`; Phase 2 findings are in
@@ -51,7 +53,7 @@ The exact Phase 2 runbook is in `phase2/README.md`; Phase 2 findings are in
 |---|---|
 | G1 — CRediT + corresponding author | CLOSED by the user (21 Dec 2026) |
 | G2 — does class imbalance explain collapse? | NO (Phase 1 audit; skip stratified re-runs) |
-| G3 — Urdu tokenizer/data check | Open (Phase 3) |
+| G3 — Urdu tokenizer/data check | Tokenizer numbers computed 22 Dec (1.34 subwords/word, 48.36 tokens/example, 0% truncated at 128; XNLI `ur` test loads 5,010 pairs). Train/val splits still to verify in the data-prep notebook. |
 | G4 — Kaggle GPU quota | Checked 21 Dec 2026: 108,000 s allowed, 0 s used, refresh 26 Dec 2026 |
 
 ## Phase 2 file map
@@ -99,3 +101,4 @@ New entries go at the bottom. Use `YYYY-MM-DD HH:MM UTC — branch — change �
 - 2026-12-21 17:36 UTC — `publication/phase-2` — `phase2-02-new-baselines` finished its LR search on Kaggle T4: 64/64 successful runs, no errors. Chosen LRs by best mean validation macro-F1: AdaLoRA 5e-4, VeRA 1e-2. The 36 baseline validation runs have started (500 / 2,000 / 20,000 x 3 seeds x 2 languages x 2 methods). Next: wait for the notebook to finish, download the 5 outputs, run `analysis/validate_phase2.py`.
 - 2026-12-21 18:01 UTC — `publication/phase-2` — 40-minute monitoring window ended. `phase2-02-new-baselines` is still RUNNING on Kaggle T4 with no errors: 64/64 LR search runs done, chosen LRs AdaLoRA 5e-4 / VeRA 1e-2, and 13/36 baseline runs complete (14/36 started). Remaining: 22 baseline runs (about 50-55 min) plus 36 test runs. `results/13-phase2-extensions/` has the 3 seeds5 files only; the 5 baseline files and `analysis/validate_phase2.py` wait for notebook completion.
 - 2026-12-22 — `publication/phase-2` — Downloaded the completed `phase2-02-new-baselines` Kaggle outputs (64 LR-search + 36 validation + 36 test runs) into `results/13-phase2-extensions/`. `python3 analysis/validate_phase2.py` passes (PASS). Added `analysis/phase2_analysis.py` and wrote summary files 01-06 plus `FINDINGS.md`: 5-seed budget-100 cells stay noise (Kendall W 0.040, 21/30 collapsed); Hindi 1,000 is a clear IA3 cell (0.358 val, W 0.750, 0/5 collapsed); Telugu 1,000 stays unstable (W 0.070); AdaLoRA/VeRA win no cell, VeRA collapses 2/3 at Telugu 20k. Updated `docs/publication-plan.md`, `results/README.md`, `README.md`, `phase2/README.md`, and this log. Next: run Phase 3 tokenizer fragmentation for Bengali, Tamil, Urdu, Swahili, and Hungarian (HuRTE).
+- 2026-12-22 — `publication/phase-2` — Phase 3 tokenizer step done: extended `analysis/tokenizer_analysis.py` to Bengali, Tamil (IndicXNLI), Urdu, Swahili (facebook/xnli), and Hungarian (NYTK/HuRTE train+val). Wrote `results/12-tokenizer-analysis/phase3_tokenizer_stats{,_all}.csv`, `phase3_token_budget_table.csv`, `phase3_run_metadata.json`, and `FINDINGS.md`. Findings: Tamil 2.36 and Bengali 2.07 subwords/word (high, like Telugu 2.33); Urdu 1.34 (lowest, below Hindi 1.44); Hungarian 1.96 but 21.8% of pairs truncate at max_length 128 (use 256); Swahili 1.66. Existing hi/te outputs unchanged. Updated `docs/publication-plan.md`, `results/README.md`, `README.md`, and this log. Next: write and run the Phase 3 data-prep + training notebooks (Urdu train/val check, then Urdu/Bengali/Tamil sweeps, then HuRTE at max_length 256).

@@ -1,0 +1,14 @@
+{
+  "tokenizer": "xlm-roberta-base",
+  "max_length": 128,
+  "sources": {
+    "hi": "results/12-tokenizer-analysis/tokenizer_stats.csv",
+    "te": "results/12-tokenizer-analysis/tokenizer_stats.csv",
+    "bn": "mteb/IndicXnliPairClassification bn/test-00000-of-00001.parquet",
+    "ta": "mteb/IndicXnliPairClassification ta/test-00000-of-00001.parquet",
+    "ur": "facebook/xnli ur/test-00000-of-00001.parquet",
+    "sw": "facebook/xnli sw/test-00000-of-00001.parquet",
+    "hu": "NYTK/HuRTE data/train.json + data/val.json"
+  },
+  "note": "tokenizer only; no model weights loaded, no forward pass, no GPU"
+}

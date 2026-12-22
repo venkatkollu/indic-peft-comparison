@@ -96,10 +96,14 @@ smaller-budget and should fit in about 2-3 T4 hours.
 
 Order by payoff per GPU-hour:
 
-1. **Tokenizer fragmentation first (free, CPU)**: extend
-   `analysis/tokenizer_analysis.py` to Bengali, Tamil, Urdu, Swahili, Hungarian
-   (HuRTE premise/hypothesis text). A real subwords/word number for Hungarian and
-   Urdu is needed before writing anything.
+1. **Tokenizer fragmentation first (free, CPU)**: **DONE 22 Dec 2026** for
+   Bengali, Tamil, Urdu, Swahili and Hungarian (HuRTE). Outputs in
+   `results/12-tokenizer-analysis/phase3_*.csv` and `FINDINGS.md`. Key numbers
+   (subwords/word): Tamil 2.36, Bengali 2.07, Hungarian 1.96 (but 21.8% of pairs
+   truncate at 128 tokens; use max_length 256), Swahili 1.66, Hindi 1.44,
+   **Urdu 1.34** (lowest; script-controlled pair shows no fragmentation penalty
+   in XLM-R). Token overhead vs Hindi: Bengali +6.4%, Tamil +2.0%, Urdu -0.35%,
+   Swahili -7.6%, Hungarian +67.4%.
 2. **Urdu** (script-controlled pair with Hindi: same language family, Perso-Arabic
    script; XNLI `ur` 3-way). Full 6 budgets x 3 seeds x 3 methods = 108
    validation + 108 test runs (~2-3 T4 hours). This isolates *script* from
@@ -196,4 +200,5 @@ Helper for one-off calls without an agent session:
 
 - **G1 (CRediT + corresponding author):** CLOSED by the author (21 Dec 2026).
 - **G2 (imbalance explains collapse):** answered NO; stratified re-runs are removed from Phase 2 scope.
-- **G3, G4:** unchanged; G4 quota check returned 108,000 s GPU allowed, 0 s used for this cycle (refresh 26 Dec 2026).
+- **G3 (Urdu tokenizer/data check):** tokenizer numbers computed 22 Dec 2026 and XNLI `ur` test loads (5,010 pairs); train/val verification remains in the data-prep step. `ur` fertility is 1.34 subwords/word (lower than Hindi 1.44), so the script-controlled contrast is a null/weak fragmentation test, not a high-fragmentation case.
+- **G4:** unchanged; quota check returned 108,000 s GPU allowed, 0 s used for this cycle (refresh 26 Dec 2026).
