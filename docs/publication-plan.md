@@ -1,22 +1,26 @@
 # Publication extension plan
 
-Status date: 23 December 2026. Basis: current repo (`paper/paper.tex` 14 pages,
-252 evaluated runs) and `next to do .txt`.
+Status date: 23 December 2026. Basis: current repo (`paper/paper.tex` compiles to
+22 pages; 805 evaluated runs reported, including the 270 validation + 270 held-out
+test five-language grid and 45 HuRTE validation runs) and `next to do .txt`.
 
 ## Where the project stands
 
-- Analysis and paper are complete for the first version: 108 validation + 108
-  held-out test + 36 hybrid runs; all tables/figures regenerate on CPU from
-  `results/` (`analysis/no_gpu_extension.py`, `tokenizer_analysis.py`,
-  `make_tables.py`, `make_figures.py`).
-- Kaggle holds the notebooks with outputs (private, T4). Kaggle MCP is now
-  connected to this repo (`docs/kaggle-mcp-setup.md`).
-- Blocking items before any submission are administrative, from
-  `paper/SUBMISSION.md`: CRediT confirmed by all co-authors, affiliation check,
-  public repo URL, citation checks, and the corresponding-author question.
-- The weakest points a reviewer will raise: only 2 languages / 1 backbone /
-  1 task / 3 seeds; collapse at 100 and 1000 examples is unexplained; ranking
-  claims rest on sign tests, not a model.
+- Phases 0-4 are complete. The manuscript covers five 3-way South Asian languages
+  (Hindi, Telugu, Urdu, Bengali, Tamil) plus a separate Hungarian HuRTE 2-way
+  validation-only case study. All tables and figures regenerate on CPU from
+  `results/` (`phase4_analysis.py`, `mixed_effects.py`, `no_gpu_extension.py`,
+  `tokenizer_analysis.py`, `make_tables.py`, `make_figures.py`).
+- Kaggle holds the notebooks with outputs (private, T4). Kaggle MCP is connected
+  to this repo (`docs/kaggle-mcp-setup.md`).
+- Blocking items before submission are administrative: the public repo `main`
+  still points to the stale commit (no pushes by user request), so the URL/PDF
+  check is open. CRediT, affiliation and citation checks are closed
+  (`paper/SUBMISSION.md`).
+- Remaining reviewer weak points, now answered in the paper: one backbone/task
+  family and three main seeds (threats + five-seed check); unexplained collapse
+  at 100/1,000 examples (reported as data, class-balance audit negative); the
+  linear model misses the non-monotone budget shape (sum-coded band models).
 
 ## Plan (in order)
 
@@ -101,7 +105,7 @@ files 01-06 and `FINDINGS.md` are written. Headline: IA3 leads 8/9 validation
 and 9/9 held-out test cells at budgets 500-2,000 in Urdu/Bengali/Tamil, then
 trails at 20k in all three; collapse is common at 50/100 and non-monotone;
 HuRTE (2-way, validation only) sits mostly at the majority-class floor.
-Not yet wired into `paper/paper.tex` (Phase 4).
+Wired into `paper/paper.tex` in Phase 4 (23 Dec 2026).
 
 Order by payoff per GPU-hour:
 
@@ -132,18 +136,31 @@ Each new language needs: data-prep notebook -> sweep -> test eval -> results CSV
 under `results/14-new-languages/` (or per language) -> updated `make_tables` and
 `make_figures` -> README table.
 
-### Phase 4 - Paper rewrite (~1 week; ready to start)
+### Phase 4 - Paper rewrite (DONE 23 December 2026)
+
+**Status: DONE.** `paper/paper.tex` rewritten around five 3-way South Asian
+languages (Hindi, Telugu, Urdu, Bengali, Tamil) plus the separate Hungarian HuRTE
+2-way validation-only case study. Primary inference is now the five-language
+mixed-effects model and sum-coded band models; the legacy sign-test section is
+gone. New outputs are in `results/15-paper-v2/` (01-13 from
+`analysis/phase4_analysis.py`, 14-20 from `analysis/mixed_effects.py`). All 15
+data tables and 7 figures are regenerated; `paper/paper.pdf` compiles to 22 pages
+with no errors or undefined references. `paper/SUBMISSION.md`, `README.md`,
+`results/README.md` and `WORK_LOG.md` are updated.
+
+Original instructions (kept for the record):
 
 Inputs ready: Phase 2 (`results/13-phase2-extensions/`) and Phase 3
 (`results/14-new-languages/`) results are validated and summarised. Do not add
 claims to `paper/paper.tex` before this rewrite.
 
-1. Change framing from "two Indic languages" to "three South Asian languages
-   spanning two scripts and one script-controlled pair" (Urdu+Hindi), with
-   Bengali/Tamil and the Hungarian case study (separate, 2-way, validation
-   only, majority-baseline caveat).
+1. Change framing from "two Indic languages" to the five 3-way South Asian
+   languages spanning two language families and five scripts, including the
+   script-controlled Hindi--Urdu pair, with the Hungarian case study kept
+   separate (2-way, validation only, majority-baseline caveat).
 2. Replace the sign-test section with the mixed-effects results; report
-   interaction terms and effect sizes.
+   interaction terms and effect sizes, with band models for the non-monotone
+   mid-budget and 20k regimes.
 3. Add the collapse-imbalance result and the new baselines table.
 4. Update title, abstract, threats to validity, and `paper/SUBMISSION.md`
    metadata (page count, figures, tables).
@@ -199,7 +216,7 @@ Helper for one-off calls without an agent session:
 |---|---|---|
 | 1. Mixed-effects model | **DONE** | `analysis/mixed_effects.py` writes `results/11-no-gpu-extensions/15_mixed_effects_coefficients.csv` and `16_mixed_effects_tests.csv`; `make_tables.py` writes `paper/tables/tab_mixed.tex`. Three-way interaction is not significant: validation LRT chi-square = 0.064, df = 2, p = 0.969; test chi-square = 0.081, df = 2, p = 0.960; excluding collapsed runs p = 0.953. Seed random-intercept variance is effectively zero with 3 seeds. OLS sensitivity clustered by cell: p = 0.700 (validation), 0.594 (test). Main effects: log2 budget +0.053 per doubling (p < 0.001); Telugu -0.063 (p = 0.024); DoRA vs LoRA and IA3 vs LoRA not significant. |
 | 2. Collapse class-balance audit | **DONE** | `analysis/collapse_balance_audit.py` writes files 17-18; `make_tables.py` writes `paper/tables/tab_collapse_balance.tex`. Reconstruction matches the Kaggle `02-data-preprocessingv2` processed parquet exactly (sample IDs and labels) for all 12 language x budget cells. Subsets are stratified; maximum deviation from 1/3 is 1.33 pp at budget 50, and Hindi/Telugu have identical class counts at every budget. Overall Spearman rho = 0.598 (p = 0.040) is confounded by budget; partial rho controlling log2 budget = -0.100 (p = 0.770). **Gate G2: imbalance does not explain collapse; skip the stratified re-runs in Phase 2.** |
-| 3. Extend table/figure scripts | **DONE (tables)** | `make_tables.py` now also reads files 15-18 and writes `tab_mixed.tex` and `tab_collapse_balance.tex` (not yet wired into `paper.tex`; that is Phase 4). No new figure was added because no new figure is needed for these two tables. |
+| 3. Extend table/figure scripts | **DONE** | Wired in Phase 4: `make_tables.py` writes all 15 data tables and `make_figures.py` writes all 7 figures from the CSV results. |
 
 ### Phase 2 - targeted Kaggle T4 re-runs
 
@@ -221,6 +238,16 @@ Helper for one-off calls without an agent session:
 | 4. Tamil sweep (3-way) | **DONE** | `phase3/03-tamil-sweep.ipynb`: 54 validation + 54 test runs, no errors. `results/14-new-languages/ta_*.csv`. |
 | 5. Hungarian HuRTE (2-way) | **DONE** | `phase3/04-hungarian-hurte.ipynb`: 45 validation runs, no labeled test, max_length 256. `results/14-new-languages/hu_validation_results.csv`. |
 | 6. Validate and summarise | **DONE** | `python3 analysis/validate_phase3.py` PASS (54+54 for ur/bn/ta, 45 for hu, keys, LRs, epochs, params, env, manifest/audit); `analysis/phase3_analysis.py` writes 01-06; `results/14-new-languages/FINDINGS.md` written. |
+
+### Phase 4 - paper rewrite
+
+| Item | Status | Evidence / action |
+|---|---|---|
+| 1. Five-language framing + separate HuRTE case study | **DONE** | `paper/paper.tex` rewritten: five 3-way languages (Hindi, Telugu, Urdu, Bengali, Tamil), two language families, five scripts; Hungarian HuRTE kept separate as a 2-way validation-only case study; title/abstract/threats updated. |
+| 2. Analysis outputs | **DONE** | `analysis/phase4_analysis.py` writes `results/15-paper-v2/01-13`; `analysis/mixed_effects.py` writes `14-20` (five-language mixed model, band models, five-seed models); legacy `results/11-no-gpu-extensions/15-16` retained. |
+| 3. Tables and figures | **DONE** | `analysis/make_tables.py` writes all 15 data tables (`tab_test`, `tab_collapse_balance`, `tab_seeds5`, `tab_baselines`, `tab_mixed`, `tab_mixed_full`, `tab_bands`, `tab_hu` added; stale `tab_tests.tex` removed). `analysis/make_figures.py` rewrites all 7 figures; `data/gap_matrix.csv` updated. |
+| 4. PDF and metadata | **DONE** | `paper/paper.pdf` compiles (22 pages, 7 figures, 16 tables including CRediT) with no errors, undefined references or overfull boxes; `paper/SUBMISSION.md`, `README.md`, `results/README.md`, `WORK_LOG.md` updated. |
+| 5. Sanity checks | **DONE** | `python3 analysis/validate_phase2.py` PASS; `python3 analysis/validate_phase3.py` PASS; tables/figures regenerated and compiled twice. |
 
 ### Gate status
 

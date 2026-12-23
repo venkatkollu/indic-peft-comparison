@@ -1,0 +1,2 @@
+language,dataset,task,runs,valid_rows,valid_label_0,valid_label_1,majority_accuracy,majority_macro_f1,chance_rule_collapsed,single_class_runs,at_or_below_majority_runs,above_majority_runs,max_accuracy,max_macro_f1
+hu,HuRTE,2-way RTE,45,243,108,135,0.5555555555555556,0.35714285714285715,0,25,40,5,0.596708,0.545297

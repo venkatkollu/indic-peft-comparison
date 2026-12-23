@@ -13,9 +13,12 @@
 
 \newcommand{\ia}{IA\textsuperscript{3}}
 
-\title{\bfseries Reliability, Not Ranking:\\ A Budget-Conditioned Comparison of LoRA, DoRA and \ia{} for Two Indic Languages}
+\title{\bfseries Reliability, Not Ranking:\\ A Budget-Conditioned Comparison of LoRA, DoRA and \ia{} for Five South Asian Languages}
 
-\author[1,*]{Venkat Kollu \and Nune Bindu \and Yash Jaiswal \and Suri Manoj}
+\author[1]{Venkat Kollu}
+\author[1]{Nune Bindu}
+\author[1]{Yash Jaiswal}
+\author[1,*]{Suri Manoj}
 \affil[1]{Department of Information Science, A\&C College of Engineering and Technology, Ongole, Andhra Pradesh, India\\
 \textit{Supervisor:} Dr.~Rajesh Duvvuru}
 \affil[*]{Corresponding author. Code, result tables and figures: \url{https://github.com/venkatkollu/indic-peft-comparison}}
@@ -26,27 +29,28 @@
 \maketitle
 
 \begin{abstract}
-Comparative studies of parameter-efficient fine-tuning (PEFT) usually report a single ranking of methods, obtained at one training-set size, in one language. We ask how much of such a ranking survives a change of annotation budget and of script, and how much of what looks like a ranking is training instability. We fine-tune XLM-RoBERTa-base on IndicXNLI for Hindi (Devanagari) and Telugu (Telugu script) with LoRA, DoRA and \ia{} at six budgets from 50 to 20{,}000 examples and three seeds: 108 validation runs, 108 held-out test runs, and 36 runs of a hybrid \ia{}+LoRA adapter, 252 runs in total. Three results organise the paper. First, LoRA and DoRA are indistinguishable in both languages (paired seed differences of $+0.008$ and $-0.011$ macro-F1), while DoRA costs 38\% more GPU time; this replicates, on a different language family, script, task and backbone, a null result reported for Portuguese question answering. Second, \ia{} leads in the 500--2{,}000 example band, winning 7 of 8 cells there ($p=0.070$, mean $\Delta=+0.055$), but the lead is not sustained in Telugu at 20{,}000; at the largest budget the two languages order the three methods in exactly opposite directions (Kendall $\tau=-1$). Third, 22.2\% of all runs collapse to the majority class, concentrated at 100 (66.7\%) and 1{,}000 (38.9\%) examples and absent at 500, 2{,}000 and 20{,}000; collapse is independent of method, and neither data volume nor optimizer-step count explains it. We conclude that PEFT comparisons should report budget-conditioned rankings together with training reliability, and we give a measurement of tokenizer fragmentation (Telugu costs 2.33 subwords per word against 1.44 for Hindi) as a candidate mechanism for script-dependent budget sensitivity.
+Comparative studies of parameter-efficient fine-tuning (PEFT) usually report one ranking of methods, estimated at a single training-set size in a single language. We ask how much of that ranking survives changes in annotation budget, script and task, and how much of what looks like a ranking is training instability. We fine-tune XLM-RoBERTa-base on three-way natural language inference in five South Asian languages from two language families and five scripts---Hindi, Telugu, Urdu, Bengali and Tamil---with LoRA, DoRA and \ia{} at six budgets from 50 to 20{,}000 examples and three seeds (270 validation and 270 held-out test runs). The five-language grid is supplemented by five-seed checks at the unstable budgets, AdaLoRA/VeRA baselines, a hybrid adapter and a separate Hungarian HuRTE two-way case study, giving 805 evaluated runs in total. Three results organise the paper. First, a five-language mixed-effects model finds no three-way method$\times$language$\times$log-budget interaction (likelihood-ratio $p=0.960$ validation, $p=0.968$ test); LoRA and DoRA are indistinguishable, budget ($+0.053$ macro-F1 per doubling, $p<0.001$) and language offsets dominate, and no method main effect is significant. Band models show why: \ia{} leads the 500--2{,}000 band in 14/15 validation and 15/15 test cells (band $\Delta=+0.081$ and $+0.083$, $p<0.001$, homogeneous across languages) and then trails at 20{,}000 ($\Delta=-0.030$ and $-0.028$, $p<0.001$; heterogeneity driven mainly by Urdu), so a global ranking is unsupported. Second, 66/270 runs (24.4\%, Wilson 95\% CI 19.7--29.9\%) collapse non-monotonically (66.7\% at 100, 37.8\% at 1{,}000, 0\% at 500 and 20{,}000), independent of method, and a class-balance audit rejects imbalance as the explanation. Third, cost has no dominant method: \ia{} trains the fewest parameters and ranks first on macro-F1 per trainable parameter in 30/30 cells, LoRA is fastest on wall-clock, and DoRA is 39\% slower for no measurable gain. Neither AdaLoRA nor VeRA wins any of six baseline cells, HuRTE sits at the majority-class floor, and XLM-R tokenizer fertility does not order method gaps.
 \end{abstract}
 
 \section{Introduction}
 
-Parameter-efficient fine-tuning (PEFT) is now the default way to adapt a pretrained language model when compute is limited. LoRA \cite{hu2021lora} adds low-rank updates to selected projection matrices. DoRA \cite{liu2024dora} decomposes each update into magnitude and direction components, aiming to imitate full fine-tuning more closely. \ia{} \cite{liu2022ia3} instead learns per-layer rescaling vectors on keys, values and feed-forward activations, training far fewer parameters than either low-rank variant. Adapters and other bottleneck methods \cite{houlsby2019adapters,zhang2023adalora} occupy a neighbouring point on the same cost-quality curve.
+Parameter-efficient fine-tuning (PEFT) is now the default way to adapt a pretrained language model when compute is limited. LoRA \cite{hu2021lora} adds low-rank updates to selected projection matrices. DoRA \cite{liu2024dora} decomposes each update into magnitude and direction components, aiming to imitate full fine-tuning more closely. \ia{} \cite{liu2022ia3} instead learns per-layer rescaling vectors on keys, values and feed-forward activations, training far fewer parameters than either low-rank variant. Adapters and other bottleneck methods \cite{houlsby2019adapters,zhang2023adalora,kopiczko2024vera} occupy neighbouring points on the same cost--quality curve.
 
 Practitioners read comparison papers to answer a practical question: which of these should I use? Comparison papers answer it with a ranking, and the ranking is usually presented as a property of the methods. But the evidence behind a ranking is normally collected under one set of conditions: one dataset size, one language, one script, one backbone. Recent work has begun to vary the backbone and the task, and several of these studies now report that the ordering they observe is stable across models \cite{malpani2026efficient} or that two popular low-rank variants are practically equivalent \cite{nina2026propor}. What has not been varied is the annotation budget within a single language, which is the variable a practitioner in a low-resource setting actually controls.
 
-This is the gap we address. Our study asks three questions. (i) Does the relative ranking of LoRA, DoRA and \ia{} change as the number of training examples changes by two and a half orders of magnitude? (ii) Does the ranking agree between two languages from different script and language families? (iii) How often does training fail outright, and does the pattern of failure explain the apparent changes in ranking?
+This is the gap we address. Our study asks three questions. (i) Does the relative ranking of LoRA, DoRA and \ia{} change as the number of training examples changes by two and a half orders of magnitude? (ii) Does the ranking agree across five South Asian languages from two language families and five scripts, including a Hindi--Urdu pair that controls for language while changing script? (iii) How often does training fail outright, and does the pattern of failure---or class balance in the sampled data---explain the apparent changes in ranking?
 
-We answer them with 252 evaluated runs on XLM-RoBERTa-base \cite{conneau2020xlmr} and IndicXNLI \cite{aggarwal2022indicxnli}. Our contributions are:
+We answer them with a five-language, three-way NLI grid on XLM-RoBERTa-base \cite{conneau2020xlmr}: 270 validation and 270 held-out test runs across Hindi, Telugu, Urdu, Bengali and Tamil, plus targeted follow-ups (five-seed checks, AdaLoRA/VeRA baselines, a hybrid adapter) and a separate Hungarian HuRTE two-way case study. In total the paper reports 805 evaluated runs. Our contributions are:
 
 \begin{enumerate}\setlength{\itemsep}{0.1em}
-\item A budget-swept, multi-seed comparison of three PEFT methods on two Indic languages (108 validation runs, 108 test runs), with all hyperparameters, epoch schedules and adapter configurations released.
-\item A reliability analysis that treats training collapse as a first-class outcome rather than an excluded run: 22.2\% of runs collapse, the rate is independent of method, and it is non-monotone in data size.
-\item A cost analysis on two axes (parameter count and wall-clock) showing that no method dominates: \ia{} is best per parameter in 6 of 6 language-budget cells, LoRA is best on wall-clock, and DoRA is last on both.
-\item A tokenizer-fragmentation measurement that turns the ``script family'' claim into a measured covariate, with a stated prediction for future languages.
+\item A budget-swept, multi-seed comparison of three PEFT methods on five South Asian 3-way NLI languages (270 validation runs, 270 held-out test runs), including a script-controlled Hindi--Urdu pair, with all hyperparameters, epoch schedules, adapter configurations and result tables released.
+\item A reliability analysis that treats training collapse as a first-class outcome rather than an excluded run: 24.4\% of the 270 main-grid runs collapse, the rate is independent of method, it is non-monotone in data size, and a class-balance audit rules out sampling imbalance as the cause. A two-way HuRTE case study shows that a chance-accuracy collapse rule can hide single-class failure at an imbalanced majority floor.
+\item A mixed-effects analysis replacing sign tests as primary inference, with follow-up band models that separate the 500--2{,}000 and 20{,}000 regimes. \ia{} leads the mid-budget band in 14/15 validation and 15/15 test cells with a homogeneous band effect, while at 20{,}000 its lead disappears in four of five languages, sharply in Urdu. No global ranking is supported.
+\item A cost analysis on two axes (parameter count and wall-clock) showing that no method dominates: \ia{} is best per parameter in 30/30 language-budget cells, LoRA is best on wall-clock, and DoRA is last on both with no accuracy gain.
+\item A tokenizer-fragmentation measurement across six languages that tests, and does not support, the earlier single-axis prediction that finer fragmentation delays the \ia{} advantage.
 \end{enumerate}
 
-We are deliberately conservative about the positive result. The headline of this paper is not that \ia{} wins. It is that the ranking of PEFT methods is conditional on annotation budget, unstable at specific budgets for reasons we can measure but not fully explain, and in one direction reversed between languages.
+We are deliberately conservative about the positive result. The headline of this paper is not that \ia{} wins. It is that the ranking of PEFT methods is conditional on annotation budget, homogeneous across five languages in the mid-budget band but reversed at the largest budget in four of them, and undetermined at the budgets where a quarter of all runs collapse.
 
 \section{Related work and positioning}
 
@@ -54,9 +58,9 @@ We are deliberately conservative about the positive result. The headline of this
 
 Table~\ref{tab:prior} summarises eleven comparison studies, including ours, coded on four protocol dimensions: whether the training-set size was varied, how many seeds were used, whether compute was reported, and whether the languages are written in non-Latin scripts. Figure~\ref{fig:gap} shows the same coding as a grid, with budget and script coverage each split into two indicators, giving six columns.
 
-Three observations follow. First, most comparison studies train at a single size. The exceptions vary data scale \emph{across} languages rather than within one: Stackhouse and Debenedetto \cite{stackhouse2026systematic} stratify 13 indigenous-to-Spanish translation pairs into four resource tiers, so data scale is confounded with language pair by construction. Second, non-Latin-script comparisons are rare, and where they exist they are single-budget studies of one language \cite{manghani2024marathi,khade2025chipsal}. Third, several recent studies report that two low-rank variants are equivalent: Nina et al.\ \cite{nina2026propor} find DoRA offers no practical advantage over LoRA on Portuguese question answering, and Malpani \cite{malpani2026efficient} finds the LoRA/QLoRA/LoftQ/AdaLoRA cluster statistically indistinguishable at three seeds on mathematical reasoning. Our LoRA--DoRA null is a third instance of that pattern, obtained under a different language family, script, task (NLI rather than QA or generation) and architecture (encoder rather than decoder).
+Three observations follow. First, most comparison studies train at a single size. The exceptions vary data scale \emph{across} languages rather than within one: Stackhouse and Debenedetto \cite{stackhouse2026systematic} stratify 13 indigenous-to-Spanish translation pairs into four resource tiers, so data scale is confounded with language pair by construction. Second, non-Latin-script comparisons are rare, and where they exist they are single-budget studies of one language \cite{manghani2024marathi,khade2025chipsal}. Third, several recent studies report that two low-rank variants are equivalent: Nina et al.\ \cite{nina2026propor} find DoRA offers no practical advantage over LoRA on Portuguese question answering, and Malpani \cite{malpani2026efficient} finds the LoRA/QLoRA/LoftQ/AdaLoRA cluster statistically indistinguishable at three seeds on mathematical reasoning. Our LoRA--DoRA null is a further instance of that pattern, now obtained under five South Asian languages, two language families and six annotation budgets.
 
-The one study closest to ours is Stackhouse and Debenedetto \cite{stackhouse2026systematic}, and it disagrees with us in an informative way: on low-resource NMT they rank \ia{} last among eight PEFT methods, while we find it leading in the mid-budget band. We return to this in Section~\ref{sec:discussion}; the difference is consistent with task and decoder/encoder effects rather than with either result being wrong.
+The one study closest to ours is Stackhouse and Debenedetto \cite{stackhouse2026systematic}, and it disagrees with us in an informative way: on low-resource NMT they rank \ia{} last among eight PEFT methods, while we find it leading in the mid-budget band. We return to this in Section~\ref{sec:discussion}; the difference is consistent with task and encoder/decoder effects rather than with either result being wrong.
 
 \begin{table}[!t]
 \centering
@@ -71,87 +75,116 @@ The one study closest to ours is Stackhouse and Debenedetto \cite{stackhouse2026
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.92\linewidth]{figures/fig4_gap_matrix.png}
-\caption{Protocol coverage of the studies in Table~\ref{tab:prior}. A filled marker means the dimension is present. Only the present study combines a within-language budget sweep with two non-Latin scripts and three seeds.}
+\caption{Protocol coverage of the studies in Table~\ref{tab:prior}. A filled marker means the dimension is present. Only the present study combines a within-language budget sweep with non-Latin scripts, multiple script families and at least three seeds, now across five 3-way languages and a separate 2-way case study.}
 \label{fig:gap}
 \end{figure}
 
-\subsection{Multilingual encoders and Indic NLP}
+\subsection{Multilingual encoders and the five South Asian languages}
 
-XLM-RoBERTa \cite{conneau2020xlmr} is pretrained on 100 languages including Hindi and Telugu, and has become the standard encoder for Indic sentence-level tasks. IndicXNLI \cite{aggarwal2022indicxnli} is a machine-translated extension of XNLI covering eleven Indic languages, which makes a controlled same-task comparison across scripts possible for the first time. Prior work with these resources has compared full fine-tuning against zero-shot transfer, or has compared PEFT methods on a single budget in a single language \cite{manghani2024marathi,khade2025chipsal}. It has not, to our knowledge, varied the annotation budget within one Indic language to test whether a PEFT ranking is stable.
+XLM-RoBERTa \cite{conneau2020xlmr} is pretrained on 100 languages including Hindi, Telugu, Urdu, Bengali and Tamil, and has become a standard encoder for Indic sentence-level tasks. IndicXNLI \cite{aggarwal2022indicxnli} is a machine-translated extension of XNLI covering eleven Indic languages, and the original XNLI release \cite{conneau2018xnli} provides the Urdu split. Together they make a controlled same-task comparison across scripts possible. Prior work with these resources has compared full fine-tuning against zero-shot transfer, or has compared PEFT methods on a single budget in a single language \cite{manghani2024marathi,khade2025chipsal}. It has not, to our knowledge, varied the annotation budget within one Indic language to test whether a PEFT ranking is stable, nor compared five South Asian languages in one budget-swept design.
 
-Hindi (Devanagari; Indo-Aryan) and Telugu (Telugu script; Dravidian) are a useful contrast pair: different scripts, different language families, and, as we measure in Section~\ref{sec:script}, markedly different subword fragmentation under XLM-R's SentencePiece vocabulary.
+The five 3-way languages are chosen for script and family coverage. Hindi (Devanagari) and Urdu (Perso-Arabic) are closely related Indo-Aryan languages written in different scripts, so the pair isolates script from language to first order. Bengali is Indo-Aryan in Bengali script; Telugu and Tamil are Dravidian languages in Telugu and Tamil scripts. Our sixth language, Hungarian (Latin script; Uralic), is a separate 2-way case study on HuRTE, not part of the 3-way grid, and is reported separately throughout.
 
 \section{Experimental setup}
+\label{sec:setup}
 
-\textbf{Model and task.} XLM-RoBERTa-base (278M parameters) with a randomly initialised three-way classification head, fine-tuned on IndicXNLI (entailment, neutral, contradiction). The backbone is frozen except for the adapter; the head is always trained.
+\textbf{Model and task.} XLM-RoBERTa-base (278M parameters) with a randomly initialised classification head, fine-tuned on three-way natural language inference (entailment, neutral, contradiction). Four languages (Hindi, Telugu, Bengali, Tamil) use IndicXNLI \cite{aggarwal2022indicxnli}; Urdu uses XNLI \cite{conneau2018xnli}. The backbone is frozen except for the adapter; the head is always trained. The Hungarian case study uses HuRTE (2-way RTE; NYTK) with a two-class head, described in Section~\ref{sec:hurte}.
 
-\textbf{Data budgets.} We sample 50, 100, 500, 1{,}000, 2{,}000 and 20{,}000 labelled training examples per language. The validation split is fixed across all runs and is used for reporting; the released test split is used only for the held-out evaluation in Sections~\ref{sec:robust} and~\ref{sec:hybrid}.
+\textbf{Data budgets and splits.} For each 3-way language we sample 50, 100, 500, 1{,}000, 2{,}000 and 20{,}000 labelled training examples, nested from the largest budget down with a stratified split (seed 42) so that the training subsets are properly nested and class-balanced. The validation split is fixed across all runs and is used for reporting; the released test split is used only for the held-out evaluation. For the four IndicXNLI languages the train pool has 392{,}702 rows, validation 2{,}490 rows and test 5{,}010 rows; Tamil validation duplicates were removed (3{,}238 to 2{,}490) and all train/validation/test overlaps are zero. Urdu uses the 392{,}702/2{,}490/5{,}010 XNLI splits. For HuRTE we use 50, 100, 500, 1{,}000 and 2{,}000 examples (2{,}132 training rows available), a 243-row validation split and no labelled test split. Inputs are truncated at 128 subwords for the 3-way grid and at 256 for HuRTE, because 21.8\% of HuRTE pairs exceed 128 tokens.
 
-\textbf{PEFT configurations.} LoRA: rank $r=8$, $\alpha=16$, target modules \texttt{query} and \texttt{value}. DoRA: identical configuration with the magnitude--direction decomposition enabled (\texttt{use\_dora=True}). \ia{}: per-layer rescaling of keys, values and feed-forward activations. Trainable parameters are 887{,}811 (LoRA), 906{,}243 (DoRA) and 657{,}411 (\ia{}), i.e.\ 0.32\%, 0.33\% and 0.24\% of the backbone. The hybrid adapter of Section~\ref{sec:hybrid} trains 943{,}107. The full per-run manifest is released as \texttt{adapter\_manifest.csv}.
+\textbf{PEFT configurations.} LoRA: rank $r=8$, $\alpha=16$, dropout 0.1, target modules \texttt{query} and \texttt{value}. DoRA: the same setup, with the magnitude--direction decomposition enabled (\texttt{use\_dora} = True). \ia{}: per-layer rescaling of keys, values and feed-forward activations (\texttt{output.dense}). All three use \texttt{modules\_to\_save=["classifier"]}. Trainable parameters are 887{,}811 (LoRA), 906{,}243 (DoRA) and 657{,}411 (\ia{}), i.e.\ 0.32\%, 0.33\% and 0.24\% of the backbone. The two extra baselines are AdaLoRA \cite{zhang2023adalora} (initial rank 12, target rank 8, $\alpha=16$, dropout 0.1, query/value targets, 1{,}035{,}579 trainable parameters) and VeRA \cite{kopiczko2024vera} (rank 256, $d_{\mathrm{initial}}=0.1$, query/value targets, 617{,}475 trainable parameters), both with the classifier saved. The hybrid adapter of Section~\ref{sec:hybrid} trains 943{,}107 parameters. The full per-run manifest is released as \texttt{adapter\_manifest.csv}.
 
-\textbf{Optimisation.} Pooled learning-rate search across both languages selected $1\times10^{-4}$ for LoRA and DoRA and $5\times10^{-3}$ for \ia{}; we did not tune per language, to avoid confounding the cross-language comparison. Batch size is 32 throughout. Epochs are 10 at 50/100/500, 5 at 1{,}000/2{,}000 and 3 at 20{,}000, chosen in advance to keep total optimiser steps within a comparable range. With batch size 32 this yields 20, 40, 160, 160, 315 and 1{,}875 steps respectively. Seeds are $\{42, 123, 456\}$. Training uses one NVIDIA Tesla T4 with mixed precision; the entire 108-run primary grid consumed 140 GPU-minutes.
+\textbf{Optimisation.} Pooled learning-rate searches selected the learning rates used throughout: LoRA $1\times10^{-4}$, DoRA $1\times10^{-4}$ and \ia{} $5\times10^{-3}$ from the primary five-language protocol; a separate 64-run search at budget 2{,}000 for the new baselines (both languages, seeds 42 and 123, eight rates) selected AdaLoRA $5\times10^{-4}$ and VeRA $1\times10^{-2}$. We did not tune per language, to avoid confounding the cross-language comparison. Batch size is 32 throughout. Epochs are 10 at 50/100/500, 5 at 1{,}000/2{,}000 and 3 at 20{,}000, chosen in advance to keep total optimiser steps within a comparable range. With batch size 32 this yields 20, 40, 160, 160, 315 and 1{,}875 steps respectively; HuRTE uses the first five budgets (20, 40, 160, 160 and 315 steps). Seeds are $\{42, 123, 456\}$; the five-seed extension adds seeds 789 and 1011 at budgets 100 and 1{,}000 for Hindi and Telugu. Training uses one NVIDIA Tesla T4 with mixed precision.
 
-\textbf{Metric and statistical policy.} We report macro-F1. We report two-sided 95\% t-intervals across the three seeds ($df=2$, $t^*=4.303$) as descriptions of seed variation, not as significance tests: with three seeds no pairwise test has useful power. Where we make a consistency claim we use the number of language$\times$budget cells in which a method leads, with an exact binomial sign test on the cell count; that treats each cell as one observation and does not depend on seed-level variance. All positive claims are therefore either effect sizes or cell-level consistency, and we say so where a test is not significant.
+\textbf{Metric and statistical policy.} We report macro-F1, and collapsed runs are retained in every mean so that results reflect what a practitioner obtains. Two-sided 95\% $t$-intervals across three seeds ($df=2$, $t^*=4.303$) are reported as descriptions of seed variation, not significance tests. Primary inference uses mixed-effects models on run-level macro-F1:
+\[
+\mathrm{macroF1} \sim \mathrm{method} * \mathrm{language} * \log_2(\mathrm{budget}/1000) + (1 \mid \mathrm{seed}),
+\]
+with \texttt{method} and \texttt{language} reference-coded (LoRA, Hindi), $\log_2$ budget centred at 1{,}000 examples, and maximum-likelihood fitting. We test the eight-coefficient three-way block by likelihood-ratio test, and report an OLS model with seed fixed effects and standard errors clustered by language$\times$budget cell as a sensitivity check, because three seed groups give a weak estimate of the random-intercept variance. Because the mid-budget advantage and the 20{,}000 reversal are non-monotone, we also fit two band models with sum-to-zero method and language contrasts: a 500--2{,}000 band model (with log-budget as a covariate) and a 20{,}000-only model, each tested for method$\times$language interaction. These band models were specified to quantify the regime changes the linear interaction cannot capture. We report all fitted terms rather than selecting on significance.
+
+\textbf{Run accounting.} The paper reports 805 evaluated runs in total: 540 in the five-language 3-way grid (270 validation and 270 held-out test), 45 Hungarian HuRTE validation runs, 36 hybrid runs (evaluated on both splits), 48 five-seed validation/test runs, 64 baseline learning-rate search runs, and 72 AdaLoRA/VeRA validation/test runs. The protocol, all result files and the analysis code are released with the paper.
 
 \section{Training reliability}
 \label{sec:reliability}
 
 We define a collapsed run as one whose validation accuracy equals the one-class majority baseline of $1/3$ within 0.001, which is the signature of a model that has learned to predict a single class. Collapsed runs are \emph{retained} in every mean reported in this paper, so that the results reflect what a practitioner would obtain, including failures.
 
-Table~\ref{tab:collapse} and Figure~\ref{fig:collapse} give the rates. 24 of 108 runs collapse (22.2\%, Wilson 95\% CI [15.4, 30.9]). The distribution across budgets is the interesting part: 27.8\% at 50, 66.7\% at 100, 0\% at 500, 38.9\% at 1{,}000, and 0\% at 2{,}000 and 20{,}000. Collapse is therefore not a simple function of data scarcity; the two worst cells are an adjacent pair of small budgets and a mid-sized one.
+Table~\ref{tab:collapse} and Figure~\ref{fig:collapse} give the rates across the 270-run, five-language grid. 66 of 270 runs collapse (24.4\%, Wilson 95\% CI [19.7, 29.9]). The distribution across budgets is the interesting part: 37.8\% at 50, 66.7\% at 100, 0\% at 500, 37.8\% at 1{,}000, 4.4\% at 2{,}000, and 0\% at 20{,}000. Collapse is therefore not a simple function of data scarcity; the two worst cells are an adjacent pair of small budgets and a mid-sized one.
 
-Two candidate explanations fail against the logs. First, the method: collapse counts are 8, 7 and 9 for LoRA, DoRA and \ia{}, and the Wilson intervals overlap almost completely, so there is no evidence that any method is more fragile. In particular, the earlier reading that \ia{}'s large learning rate destabilises small budgets is not supported by these counts. Second, the optimiser-step count: because epochs change with budget, the two budgets with 160 steps are 500 and 1{,}000, yet they collapse at 0\% and 38.9\%. Whatever produces the 100 and 1{,}000 clusters is neither data volume nor step count, and we report it as unexplained rather than inventing a mechanism.
+Two candidate explanations fail against the logs. First, the method: collapse counts are 21/90 for LoRA, 20/90 for DoRA and 25/90 for \ia{}, and the Wilson intervals overlap almost completely, so there is no evidence that any method is more fragile. Language rates are also similar (20.4\% to 29.6\%). In particular, the earlier reading that \ia{}'s large learning rate destabilises small budgets is not supported by these counts. Second, the optimiser-step count: because epochs change with budget, the two budgets with 160 steps are 500 and 1{,}000, yet they collapse at 0\% and 37.8\%. Whatever produces the 100 and 1{,}000 clusters is neither data volume nor step count, and we report it as unexplained rather than inventing a mechanism.
 
-The consequence for the rest of the paper is practical: the cells that look most interesting are the least reliable ones. At Hindi 1{,}000 only one LoRA run produced a non-collapsed model, and at Telugu 50 none of the three \ia{} runs did. We therefore annotate every ranking claim with the valid-run count, and in Section~\ref{sec:robust} we show that dropping collapsed runs leaves the ranking unchanged in 10 of 12 cells.
+\textbf{Class balance does not explain collapse.} Notebook 02 built the budgeted training subsets with nested \texttt{StratifiedShuffleSplit}. We reproduced those subsets from the public IndicXNLI train split and checked them against the processed parquet files (sample IDs and labels matched exactly in all 12 Hindi/Telugu language--budget cells). The population train split is balanced (130{,}899/130{,}900/130{,}903), and the stratified subsets stay balanced: the largest deviation from $1/3$ is 1.33 percentage points at budget 50 (16/17/17), 0.67 points at 100 (33/33/34), and at most 0.13 points from 500 upwards (Table~\ref{tab:collapse_balance}). Hindi and Telugu have identical class counts at every budget, yet their collapse rates differ at 50 (2/9 vs 3/9) and at 1{,}000 (3/9 vs 4/9). Across the 12 cells, Spearman $\rho$ between maximum class-share deviation and collapse rate is 0.598 ($p=0.040$), but the association is confounded by budget, because small budgets have larger integer-rounding deviations; partial Spearman controlling for $\log_2$ budget is $-0.100$ ($p=0.770$). Class imbalance therefore does not explain collapse, and the stratified re-runs planned as a contingency were skipped.
+
+\textbf{Five-seed check at the unstable budgets.} Two new seeds (789, 1011) were added to the three primary seeds for LoRA, DoRA and \ia{} at budgets 100 and 1{,}000 in Hindi and Telugu (60 validation + 60 test runs in total; Table~\ref{tab:seeds5}). At 100 examples the ranking problem is unchanged: 21/30 runs collapse (70.0\%; Hindi 12/15, Telugu 9/15), mean validation macro-F1 is 0.172--0.211 across all six cells, and Kendall's $W$ across five seeds is 0.040 in both languages, so the 100-example ordering is noise. At 1{,}000 examples, 12/30 runs collapse (40.0\%); the method split is \ia{} 1/20, LoRA 6/20, DoRA 5/20. Hindi 1{,}000 is now a clear \ia{} cell: \ia{} validation macro-F1 is 0.358 (SD 0.068, 0/5 collapsed) against DoRA 0.206 (2/5) and LoRA 0.199 (3/5), with $W=0.75$; its held-out test agrees (\ia{} 0.361 vs 0.202 and 0.198). Telugu 1{,}000 remains unstable: \ia{} 0.256 (1/5 collapsed), LoRA 0.203 (3/5), DoRA 0.202 (3/5), $W=0.07$. A five-seed mixed model of the same form gives three-way likelihood-ratio $p=0.067$ on validation and $p=0.047$ on test---borderline, and driven by the Hindi 1{,}000 cell rather than by a stable global ordering.
+
+The consequence for the rest of the paper is practical: the cells that look most interesting are the least reliable ones. At low budgets the seed intervals are very wide (up to $\pm0.17$ macro-F1), because a single collapsed seed moves a three-seed mean by a third of the range. We therefore retain failed runs, annotate every ranking claim with the valid-run count, and in Section~\ref{sec:robust} show that dropping collapsed runs leaves the top method unchanged in 26 of 30 cells.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Training collapse by slice. Wilson 95\% intervals. Collapsed runs are retained in all reported means.}
+\caption{Training collapse by slice on the five-language 3-way grid (270 validation runs). Wilson 95\% intervals. Collapsed runs are retained in all reported means.}
 \label{tab:collapse}
 \input{tables/tab_collapse.tex}
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/fig2_collapse_map.png}
-\caption{Collapse rate by annotation budget (left, pooled over methods and languages) and by method (right, 36 runs each). The 100 and 1{,}000 clusters are not monotone in data size, and the methods are indistinguishable.}
+\includegraphics[width=\linewidth]{figures/fig2_collapse_map.png}
+\caption{Collapse rate by annotation budget (left, 45 runs each), by method (middle, 90 runs each) and by language (right, 54 runs each). The 100 and 1{,}000 clusters are not monotone in data size, and the methods are indistinguishable.}
 \label{fig:collapse}
 \end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Class-balance audit of the sampled 3-way training subsets (Hindi and Telugu). ``Max dev.'' is the largest absolute deviation of a class share from $1/3$. The subsets are well balanced at every budget, including the budgets with high collapse.}
+\label{tab:collapse_balance}
+\input{tables/tab_collapse_balance.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Five-seed check at budgets 100 and 1{,}000 (Hindi and Telugu). Cells show validation / held-out test macro-F1 means (three-seed grid plus seeds 789 and 1011, so five seeds per cell) with the number of collapsed validation runs in parentheses; $W$ is Kendall's coefficient of concordance across seeds.}
+\label{tab:seeds5}
+\input{tables/tab_seeds5.tex}
+\end{table}
 
 \section{Results}
 \label{sec:results}
 
 \subsection{Budget-averaged performance and the critical budget}
 
-Comparing methods at a single budget invites cherry-picking, so we first summarise each method by its area under the macro-F1 learning curve (AULC), computed by the trapezoid rule over $\log_2$ budget and normalised by the log-budget range. This weights every order of magnitude equally and is reported in Table~\ref{tab:aulc}.
+Comparing methods at a single budget invites cherry-picking, so we first summarise each method by its area under the macro-F1 learning curve (AULC), computed by the trapezoid rule over $\log_2$ budget and normalised by the log-budget range. This weights every order of magnitude equally and is reported in Table~\ref{tab:aulc} as a descriptive summary, not a hypothesis test.
 
-\ia{} has the highest AULC in both languages: 0.415 against 0.388 (LoRA) and 0.377 (DoRA) in Hindi, and 0.365 against 0.310 and 0.327 in Telugu. The ordering \emph{below} the leader differs between languages, which is the first sign of the pattern we quantify in Section~\ref{sec:stability}.
+\ia{} has the highest validation AULC in all five languages: 0.415 against 0.388 (LoRA) and 0.377 (DoRA) in Hindi, 0.365 against 0.310 and 0.327 in Telugu, 0.305 against 0.268 and 0.278 in Urdu, 0.361 against 0.330 and 0.324 in Bengali, and 0.355 against 0.307 and 0.319 in Tamil. Held-out test AULC gives the same ordering within each language. The low band (50--1{,}000) is close: Bengali is the only language where a low-rank method has a slightly higher low-band AULC (LoRA 0.244 vs \ia{} 0.239), while in the high band (1{,}000--20{,}000) \ia{} is highest in every language (0.344 to 0.548). \ia{}'s advantage is therefore concentrated above roughly 500 examples, but the exact crossover and whether the lead survives at the largest budget vary by language.
 
-The difference between the low and high halves of the budget axis is also informative. In the low band (50--1{,}000) the three methods are close (0.281/0.254/0.252 in Hindi). In the high band (1{,}000--20{,}000) the gap widens to 0.548 for \ia{} against 0.521 and 0.501. \ia{}'s advantage is a high-budget phenomenon that begins above roughly 500 examples.
-
-Interpolating the crossing point in $\log_2$ budget, \ia{} overtakes the better of the two low-rank methods at approximately 176 examples in Hindi, and its lead there is sustained to the largest budget. In Telugu the interpolated crossing is earlier, at approximately 97 examples, but the lead is \emph{not} sustained: at 20{,}000 examples LoRA is ahead of \ia{} by 0.010 macro-F1. ``Critical budget'' is therefore language-specific, and the paper would be wrong to report a single number for both.
+Interpolating the crossing point in $\log_2$ budget, \ia{} overtakes the better of the two low-rank methods at approximately 176 examples in Hindi, 97 in Telugu, 103 in Urdu, 546 in Bengali and 121 in Tamil. Only in Hindi is the lead then sustained to the largest budget, starting at 500 examples; at 20{,}000 examples the \ia{} minus best-low-rank difference is $+0.002$ in Hindi and negative in the other four languages: $-0.010$ (Telugu), $-0.019$ (Bengali), $-0.015$ (Tamil) and $-0.125$ (Urdu). ``Critical budget'' is language-specific, and the paper would be wrong to report a single number for all five.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Area under the macro-F1 learning curve over $\log_2$ budget, normalised by the log-budget range. Low band = 50--1{,}000; high band = 1{,}000--20{,}000. Interpolated crossover to \ia{}: about 176 examples (Hindi, sustained) and about 97 (Telugu, not sustained at 20k).}
+\caption{Area under the macro-F1 learning curve over $\log_2$ budget, normalised by the log-budget range. Low band = 50--1{,}000; high band = 1{,}000--20{,}000. Test column is the held-out test AULC. Interpolated crossover to \ia{} is approximately 176 (Hindi, sustained), 97 (Telugu), 103 (Urdu), 546 (Bengali) and 121 (Tamil) examples.}
 \label{tab:aulc}
 \input{tables/tab_aulc.tex}
 \end{table}
 
-\subsection{Cell-level results}
+\subsection{Cell-level results and rank stability}
 
-Table~\ref{tab:main} gives mean macro-F1 per method, language and budget, with the 95\% seed interval as a subscript. Figure~\ref{fig:curves} plots the same data as learning curves.
+Table~\ref{tab:main} gives mean validation macro-F1 per method, language and budget, with the 95\% seed interval as a subscript. Figure~\ref{fig:curves} plots the same data as 2$\times$3 learning curves; the Hungarian panel is the separate case study of Section~\ref{sec:hurte}. Held-out test cell means are in Appendix~\ref{app:test} (Table~\ref{tab:test}); they track validation closely.
 
-Read as a table of winners, the pattern is: DoRA at the two smallest Hindi budgets, LoRA or DoRA at the two smallest Telugu budgets, \ia{} from 500 to 2{,}000 in both languages (except Telugu 100, where \ia{} leads by 0.002, within noise), and at 20{,}000 \ia{} in Hindi but LoRA in Telugu.
+Read as a table of winners, the pattern is: at 50 and 100 examples every method is near the low-budget floor (mean macro-F1 0.167--0.230) and the top method changes from cell to cell; in the 500--2{,}000 band \ia{} leads in 14 of 15 validation cells (the exception is Bengali 500, where LoRA is 0.315 vs \ia{} 0.310) and in 15 of 15 held-out test cells; and at 20{,}000 \ia{} is last in four of five languages (Telugu, Urdu, Bengali, Tamil) while in Hindi all three methods lie within 0.004 macro-F1 of each other (\ia{} 0.668, DoRA 0.666, LoRA 0.664). Across all 30 language-budget cells, the top validation method is \ia{} in 16 cells, LoRA in 7 and DoRA in 7; on held-out test the split is \ia{} 16, LoRA 8, DoRA 6. The reversal at 20{,}000 is large only in Urdu (validation \ia{} 0.394 vs DoRA 0.518 and LoRA 0.504; test \ia{} 0.402 vs DoRA 0.522 and LoRA 0.512).
 
-Two cautions belong in the same paragraph as the winners. Many of these gaps are smaller than the seed interval: at Hindi 20{,}000 the three methods lie within 0.005 macro-F1 of each other with intervals that overlap almost entirely, so calling either \ia{} or DoRA the winner there is arbitrary. And at the smallest budgets the intervals are very wide (up to $\pm0.14$), because a single collapsed seed moves the mean by a third of the range.
+Three cautions belong in the same paragraph as the winners. Many gaps are smaller than the seed interval: at Hindi 20{,}000 the three methods lie within 0.004 macro-F1 with intervals that overlap almost entirely, and in Tamil all three 20{,}000 methods lie within 0.016, so calling either \ia{} or DoRA the winner there is arbitrary. At the smallest budgets the intervals are very wide (up to $\pm0.17$), because a single collapsed seed moves the mean by a third of the range. And bold marks a row maximum in the table, not a significance claim.
+
+Figure~\ref{fig:ranks} shows the two stability views. Within cells, mean Kendall's $W$ across the three seeds is lowest at 100 examples (0.12), moderate at 50 (0.53), 500 (0.44), 1{,}000 (0.30) and 20{,}000 (0.51), and highest at 2{,}000 (0.57); the five-seed check sharpens the 100-example picture to $W=0.04$ in both Hindi and Telugu, and raises Hindi 1{,}000 to $W=0.75$ while Telugu 1{,}000 stays at 0.07. Where collapse is common, the seeds do not even agree on the ordering, and reporting a single ordering for those cells would be indefensible. Across languages, the 20{,}000 ranking is not shared either: Kendall's $W$ at 20{,}000 is 1.00 for Urdu and 0.78 for Bengali, where the order is consistent, but 0.33 for Hindi and Telugu and 0.11 for Tamil, where the methods are close enough that seed noise dominates. The kernel of truth is the mid-budget band, not a single global ranking.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Mean macro-F1 on the validation split, with half-widths of the two-sided 95\% t-interval across three seeds in parentheses. Bold marks the highest mean in the row; bold is a description, not a significance claim. Collapsed runs are included.}
+\caption{Mean macro-F1 on the validation split, with half-widths of the two-sided 95\% $t$-interval across three seeds in parentheses. Bold marks the highest mean in the row; bold is a description, not a significance claim. Collapsed runs are included.}
 \label{tab:main}
 \input{tables/tab_main.tex}
 \end{table}
@@ -159,53 +192,117 @@ Two cautions belong in the same paragraph as the winners. Many of these gaps are
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig1_learning_curves.png}
-\caption{Macro-F1 against annotation budget (log scale), mean over three seeds with shaded 95\% intervals. The dip at 1{,}000 examples in both languages is the collapse cluster of Section~\ref{sec:reliability}, not a data-scaling effect.}
+\caption{Validation macro-F1 against annotation budget (log scale), mean over three seeds with shaded 95\% intervals. The first five panels are the 3-way NLI languages (chance accuracy line at 1/3); the sixth is the separate 2-way Hungarian HuRTE case study (validation only, dotted line at the majority-class macro-F1 of 0.357). The dip at 1{,}000 examples is the collapse cluster of Section~\ref{sec:reliability}, not a data-scaling effect.}
 \label{fig:curves}
 \end{figure}
 
-\subsection{Stability of the ranking across seeds and languages}
-\label{sec:stability}
-
-To ask whether a ranking is a property of the methods, we measured (i) whether the three seeds agree with each other within a cell and (ii) whether the two languages agree with each other at a given budget. Figure~\ref{fig:ranks} shows the ranked macro-F1 grid, and gives both answers visually.
-
-Across seeds, Kendall's $W$ (1.0 = perfect agreement) is 0.78 at Hindi 500 and 1{,}000, where training is stable, but 0.11 at budget 100 in both languages and 0.11 and 0.08 at Telugu 500 and 1{,}000. Where collapse is common, the seeds do not even agree on the ordering, and reporting a single ordering for those cells would be indefensible.
-
-Across languages, Kendall's $\tau$ between the Hindi and Telugu method order is $+1.00$ at 50 and at 500, $+0.33$ at 1{,}000 and 2{,}000, $-0.33$ at 100, and $-1.00$ at 20{,}000. At the largest budget the two languages order the three methods in exactly opposite directions: Hindi prefers \ia{} > DoRA > LoRA, Telugu prefers LoRA > DoRA > \ia{}. This single number is the strongest support in our data for the claim that PEFT rankings are not universal, and it is invisible if one reports only the mean ranking.
-
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/fig6_rank_reversal.png}
-\caption{Ranked macro-F1 grid. Colour encodes rank within a cell (green best, red worst) and the number is the mean macro-F1. At 20{,}000 examples the two languages order the methods in opposite directions ($\tau=-1$).}
+\includegraphics[width=0.95\linewidth]{figures/fig6_rank_reversal.png}
+\caption{Left: ranked macro-F1 grid at 20{,}000 examples for the five 3-way languages (green = best, yellow = second, red = worst within each language). Right: seed agreement (Kendall's $W$ across three seeds on validation) for every language--budget cell. Agreement is concentrated in the mid-budget band and in the languages where methods are separated; at 20{,}000 \ia{} is last in four of five languages.}
 \label{fig:ranks}
 \end{figure}
 
-\subsection{Consistency tests and robustness}
-\label{sec:robust}
+\subsection{Mixed-effects and band-specific models}
+\label{sec:mixed}
 
-Table~\ref{tab:tests} reports the cell-level consistency tests. \ia{} leads the better low-rank baseline in 8 of 12 cells overall ($p=0.388$, mean $\Delta=+0.029$) and in 7 of 8 cells at budgets of 500 or more ($p=0.070$, mean $\Delta=+0.055$). We report the second as suggestive and not significant at the conventional level; it is the strongest statement the data support, and it is much weaker than ``\ia{} consistently outperforms''.
+Table~\ref{tab:mixed} reports the five-language mixed-effects model. On validation (270 runs), the reference cell (LoRA, Hindi, 1{,}000 examples) is 0.381. DoRA vs LoRA is $-0.008$ (SE 0.028, $p=0.769$) and \ia{} vs LoRA is $+0.036$ (SE 0.028, $p=0.200$); language offsets are $-0.063$ for Telugu ($p=0.025$), $-0.102$ for Urdu ($p<0.001$), $-0.045$ for Bengali ($p=0.106$) and $-0.064$ for Tamil ($p=0.021$). The log-budget slope is $+0.053$ per doubling ($p<0.001$). All method interaction terms are small and non-significant; the only two-way term below 0.05 is Urdu$\times$log-budget ($-0.020$, $p=0.036$), consistent with Urdu's lower AULC. The three-way block likelihood-ratio test is $\chi^2=2.530$, df = 8, $p=0.960$ on validation and $\chi^2=2.365$, df = 8, $p=0.968$ on held-out test. The OLS sensitivity check with seed fixed effects and cell-clustered standard errors agrees (validation $F=1.110$, df 8, 29, $p=0.385$; test $F=0.893$, $p=0.535$). The estimated seed random-intercept variance is small (ICC $\approx 0.01$), though with only three seed groups the ICC is imprecise; the clustered OLS check does not depend on it. Full coefficients are in Appendix~\ref{app:mixed} (Table~\ref{tab:mixed_full}).
 
-The LoRA--DoRA comparison is the cleanest result in the paper. Seed-paired differences are $+0.008$ (Hindi) and $-0.011$ (Telugu), with sign tests at $p=1.000$ and $p=0.481$, i.e.\ no detectable difference in either direction. \ia{} minus LoRA is positive on average in both languages ($+0.033$ and $+0.040$), but the paired intervals include zero, which is why we lean on the cell-level test rather than the paired one.
+The linear model has a clear reading: on average across the budget range, budget and language offset carry the signal, LoRA and DoRA are indistinguishable, and there is no detectable method $\times$ language $\times$ log-budget interaction. It does not say that method differences are absent everywhere. A single linear-in-log-budget interaction cannot capture a mid-budget peak followed by a reversal at 20{,}000, and the \ia{} main effect ($+0.036$) is an average of a positive mid-budget band and a negative 20{,}000 band that partly cancel.
 
-Two robustness checks appear immediately above the held-out evaluation. First, re-ranking with collapsed runs removed changes the top method in only 2 of 12 cells (Hindi 50 and Telugu 1{,}000), both of which have the fewest valid runs, so the ranking is not an artefact of failed training. Second, the top method on validation agrees with the top method on the held-out test split in 9 of 12 cells; the three disagreements are all at 50 or 100 examples, again the collapse band. Validation-based selection generalises to test where training is stable, and not where it is not.
+Table~\ref{tab:bands} therefore separates the two regimes with sum-to-zero contrasts. In the 500--2{,}000 band (135 runs per split), \ia{} exceeds LoRA by $+0.081$ macro-F1 on validation (SE 0.016, 95\% CI 0.049--0.112, $p<0.001$) and by $+0.083$ on held-out test ($p<0.001$). DoRA vs LoRA is null ($+0.005$ validation, $p=0.754$; $+0.006$ test, $p=0.735$), and the method$\times$language interaction is not significant ($p=0.993$ validation, $p=0.995$ test): the mid-budget \ia{} advantage is homogeneous across the five languages. At 20{,}000 (45 runs per split), \ia{} trails LoRA by $-0.030$ on validation (95\% CI $-0.043$ to $-0.017$, $p<0.001$) and by $-0.028$ on test ($p<0.001$); DoRA vs LoRA is again null ($+0.002$ validation, $p=0.789$; $+0.003$ test, $p=0.654$). Here the method$\times$language interaction is significant ($p<0.001$ on both splits), driven mainly by Urdu, where \ia{} falls by 0.110--0.125 relative to LoRA while the other three non-Hindi languages trail by 0.002--0.021 and Hindi is within 0.004. The band models are the sharper statement: \ia{} leads the middle budgets everywhere, but there is no budget-independent ranking, and the largest-budget reversal is statistically heterogeneous rather than a uniform five-language reversal.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Consistency tests. The first two rows treat each language$\times$budget cell as one observation (exact binomial sign test). The paired rows use the same seed across methods and report mean differences with an ordinary sign test over 18 seed-cells; the paired intervals are not significance tests.}
-\label{tab:tests}
-\input{tables/tab_tests.tex}
+\setlength{\tabcolsep}{4pt}
+\caption{Five-language mixed-effects model (\texttt{macro-F1 $\sim$ method * language * log2(budget) + (1|seed)}), reference levels LoRA and Hindi, $\log_2$ budget centred at 1{,}000 examples, 270 runs per split. The three-way block LRT tests the eight method$\times$language$\times$log-budget coefficients; the OLS clustered sensitivity uses seed fixed effects and standard errors clustered by language$\times$budget cell (30 clusters).}
+\label{tab:mixed}
+\input{tables/tab_mixed.tex}
 \end{table}
 
-\section{What the methods cost}
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Band-specific mixed-effects models with sum-to-zero method and language contrasts: 500--2{,}000 band (with log-budget covariate; 135 runs per split) and 20{,}000 only (45 runs per split). IA$^3-$LoRA and DoRA$-$LoRA are pooled contrasts; the last column is the likelihood-ratio test for method$\times$language interaction.}
+\label{tab:bands}
+\input{tables/tab_bands.tex}
+\end{table}
 
-Table~\ref{tab:cost} and Figure~\ref{fig:eff} report cost on two axes. On trainable parameters, \ia{} is cheapest (657k, 0.24\% of the backbone) and also delivers the most macro-F1 per million trainable parameters in all six language-budget cells at 500 examples and above; at 20{,}000 examples in Hindi that ratio is 1.02 against 0.75 for LoRA and 0.73 for DoRA. On wall-clock, LoRA is cheapest (38.7 GPU-minutes for the full 36-run grid, against 47.7 for \ia{} and 53.6 for DoRA). DoRA is last on both axes: 2.1\% more parameters than LoRA for 38\% more training time, with no measurable accuracy gain.
+\subsection{Held-out test and robustness}
+\label{sec:robust}
 
-There is therefore no dominant method, and a recommendation has to name the axis. A practitioner whose constraint is adapter size or multi-tenant storage should prefer \ia{}. One whose constraint is wall-clock should prefer LoRA. DoRA is not a good default at this model scale, which is the same conclusion Nina et al.\ reached on Portuguese QA \cite{nina2026propor} and Antoli\'c and Bagi\'c Babac reached on English classification with five seeds \cite{antolic2027resource}.
+Held-out test results reproduce the validation pattern: the mixed model, band contrasts and top-method counts are nearly unchanged (Tables~\ref{tab:bands} and~\ref{tab:test}). The mean absolute test$-$validation macro-F1 gap across the 90 method--language--budget cells is 0.0028 (maximum 0.010). The top validation method agrees with the top held-out test method in 23 of 30 cells overall and in 17 of 20 cells at budgets of 500 or more; the disagreements are at 50/100 examples (where collapse dominates) and at the close 20{,}000 cells in Bengali and Tamil, where the methods lie within 0.02 F1.
+
+Two robustness checks confirm that the conclusions are not an artefact of failed training. First, re-ranking with collapsed runs removed changes the top method in only 4 of 30 cells---Hindi 50, Urdu 50, Telugu 1{,}000 and Tamil 1{,}000---all cells with only 1--3 valid runs per method; the top method is unchanged in 26 of 30 cells. Second, the band conclusions hold on held-out test without refitting on test: mid-band \ia{} $\Delta=+0.083$ ($p<0.001$), 20{,}000 \ia{} $\Delta=-0.028$ ($p<0.001$), DoRA null in both bands. Validation-based selection therefore generalizes to test where training is stable, and not where it is not.
+
+\subsection{New baselines: AdaLoRA and VeRA}
+\label{sec:baselines}
+
+A 64-run learning-rate search for AdaLoRA and VeRA at budget 2{,}000 (both primary languages, seeds 42 and 123, eight rates = 32 runs per method) selected $5\times10^{-4}$ for AdaLoRA and $1\times10^{-2}$ for VeRA. We then trained 36 validation + 36 held-out test runs at budgets 500, 2{,}000 and 20{,}000, both languages and three seeds. Table~\ref{tab:baselines} gives the cell results; neither baseline wins any of the six cells on validation or held-out test. AdaLoRA is competitive only at 20{,}000 and stable there (SD $\approx0.013$), but sits 3--5 macro-F1 points below the best primary method in both languages (Hindi 0.637 vs 0.668; Telugu 0.574 vs 0.626). VeRA is unreliable: it collapses in 2/3 Telugu 20{,}000 seeds (mean test 0.291 vs 0.628 for LoRA) and in 1/3 seeds in three other cells. Across the 36 baseline validation runs, 7 collapsed (AdaLoRA 2, VeRA 5). AdaLoRA trains 1{,}035{,}579 parameters and its 18-run validation grid took 42.5 GPU-minutes; VeRA trains 617{,}475 parameters at 39.4 GPU-minutes, the smallest footprint in the paper, but the accuracy cost is large. The baseline results do not change the primary comparison or the ``no cost-dominant method'' conclusion; they add two more non-winners with their own collapse failures.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Cost and parameter-normalised performance. Grid GPU-minutes is the total for all 36 runs of that method in the primary sweep. F1/Mparam is macro-F1 divided by trainable parameters in millions, at the 20{,}000-example budget.}
+\setlength{\tabcolsep}{4pt}
+\caption{AdaLoRA and VeRA baselines versus the best primary method on validation / held-out test macro-F1 (collapsed validation runs in parentheses). Neither baseline wins any of the six cells.}
+\label{tab:baselines}
+\input{tables/tab_baselines.tex}
+\end{table}
+
+\subsection{Hungarian HuRTE: a separate 2-way case study}
+\label{sec:hurte}
+
+HuRTE is a 2-way RTE task with a 243-row validation split (108 class 0, 135 class 1) and no labelled test split. The validation majority-class accuracy is 0.5556 and the majority-class macro-F1 is 0.3571. We trained 45 validation runs (three methods, five budgets 50--2{,}000, three seeds) with \texttt{max\_length=256}; we use this only as a separate case study, not as a sixth point in the 3-way mixed model.
+
+The chance-accuracy collapse rule (accuracy within 0.001 of 0.500) flags 0/45 runs. That rule hides the real picture on an imbalanced 2-way task: 25/45 runs predict a single class (21 all class 1, 4 all class 0), 40/45 have validation accuracy at or below the 0.5556 majority baseline, and only 5/45 beat majority accuracy, reaching at most 0.5967 accuracy and 0.5453 macro-F1. Mean validation macro-F1 across budgets is DoRA 0.413, LoRA 0.410 and \ia{} 0.368; at 2{,}000 DoRA reaches 0.474 (seed range 0.372--0.545) against LoRA 0.456 and \ia{} 0.341. \ia{} is below LoRA overall (mean $-0.042$, 1/15 paired wins, Wilcoxon $p=0.023$) and never exceeds 0.445 mean macro-F1 in any budget. Seed intervals are wide (Table~\ref{tab:hu}), and no method ranking should be read from this case study. The practical lesson is negative: \ia{}'s mid-budget advantage does not transfer to this 2-way task under these conditions, and a majority-class baseline is essential when reporting 2-way results.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Hungarian HuRTE 2-way case study: validation macro-F1 by budget (mean of three seeds, 95\% seed interval in parentheses). Validation only; no labelled test split. Majority-class macro-F1 is 0.357 and majority accuracy is 0.556.}
+\label{tab:hu}
+\input{tables/tab_hu.tex}
+\end{table}
+
+\subsection{Script, tokenisation and budget sensitivity}
+\label{sec:script}
+
+The ``script family'' contrast in our design is otherwise an assumption. To measure it, we tokenised the available NLI/XNLI/HuRTE pairs per language with the XLM-RoBERTa SentencePiece tokenizer (tokenizer only; no model weights, no forward pass) and computed fragmentation statistics. Table~\ref{tab:tokenizer} and Figure~\ref{fig:tok} give the result. Corpora are not the same size (3{,}340 IndicXNLI test pairs for hi/te/bn/ta, 5{,}010 XNLI test pairs for Urdu, and 2{,}375 HuRTE train+validation pairs), so rates rather than counts should be compared.
+
+Telugu costs 2.33 subwords per word against 1.44 for Hindi, a factor of 1.62; Tamil is 2.36 and Bengali 2.07. Urdu has the \emph{lowest} fertility of the six languages (1.34 subwords per word, below Hindi) and essentially the same token cost per example ($-0.35\%$ vs Hindi), so the simple ``non-Devanagari script means more fragmentation'' story is false for Urdu. Across the four South Asian languages with a direct Hindi comparison, token cost per example differs by only 1.6--6.4\% (48.5--51.7 tokens per example): token budget is not the mechanism. Hungarian has moderate per-word fertility (1.96) but long pairs (81.3 tokens per example), and 21.8\% exceed 128 tokens, which is why HuRTE was run at \texttt{max\_length=256} (0.84\% still exceed 256).
+
+With two languages, the earlier version of this study predicted that a finer-fragmenting script would cross over later. With five 3-way languages we can test that prediction, and it is not supported. \ia{} has the highest AULC in all five languages despite fertility ranging from 1.34 (Urdu) to 2.36 (Tamil); mean validation \ia{}$-$LoRA gaps are $+0.033$ (Hindi), $+0.040$ (Telugu), $+0.026$ (Urdu), $+0.020$ (Bengali) and $+0.030$ (Tamil), and fertility does not order them (Figure~\ref{fig:tok}, right). The interpolated crossover ranges from 97 to 546 examples without a monotone relation to fertility, and Urdu---the lowest-fertility language---has the \emph{largest} 20{,}000 reversal ($-0.125$ validation F1 vs LoRA). The honest conclusion is a negative result for the simple hypothesis: under XLM-R, fragmentation does not order PEFT method gaps or their budget sensitivity across these five languages. Fragmentation may still matter for other tokenizers, morphologies or tasks; we do not claim it is irrelevant in general.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{XLM-RoBERTa tokenizer fragmentation for six languages (tokenizer only, no model forward pass). Hindi/Telugu/Bengali/Tamil use 3{,}340 IndicXNLI test pairs; Urdu uses 5{,}010 XNLI test pairs; Hungarian uses 2{,}375 HuRTE train+validation pairs. Rates, not counts, are comparable across corpora.}
+\label{tab:tokenizer}
+\input{tables/tab_tokenizer.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig7_tokenizer.png}
+\caption{Left: XLM-R subwords per whitespace word for six languages; Hungarian is shown for comparison and was run at \texttt{max\_length=256}. Right: fertility against the mean validation \ia{}$-$LoRA macro-F1 gap over budgets for the five 3-way languages. Fertility does not order the method gap.}
+\label{fig:tok}
+\end{figure}
+
+\subsection{What the methods cost}
+\label{sec:cost}
+
+Table~\ref{tab:cost} and Figure~\ref{fig:eff} report cost on two axes. On trainable parameters, \ia{} is cheapest among the three main methods (657{,}411, 0.24\% of the backbone) and delivers the most macro-F1 per million trainable parameters in 30 of 30 language--budget cells, including 20 of 20 cells at budgets of 500 or more; at 20{,}000 examples its mean F1/Mp is 0.89 against 0.69 for LoRA and 0.68 for DoRA. On wall-clock, LoRA is cheapest: 93.8 GPU-minutes for the 90-run, five-language validation grid, against 116.4 for \ia{} and 130.2 for DoRA. Peak memory is similar for all three (1.16--1.24 GB). DoRA is last on both axes: 2.1\% more parameters than LoRA for 38.8\% more training time, with no measurable accuracy gain.
+
+There is therefore no dominant method, and a recommendation has to name the axis. A practitioner whose constraint is adapter size or multi-tenant storage should prefer \ia{}. One whose constraint is wall-clock should prefer LoRA. DoRA is not a good default at this model scale, which is the same conclusion Nina et al.\ reached on Portuguese QA \cite{nina2026propor} and Antoli\'c and Bagi\'c Babac reached on English classification with five seeds \cite{antolic2027resource}. AdaLoRA and VeRA do not add a dominant option: AdaLoRA is larger and slower than LoRA with lower accuracy, and VeRA's smaller footprint comes with severe instability.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Cost and parameter-normalised performance on the five-language 3-way validation grid (90 runs per method). Grid GPU-minutes is the total for all 90 validation runs of that method; F1/Mp is macro-F1 divided by trainable parameters in millions, averaged over the five languages at the 20{,}000-example budget.}
 \label{tab:cost}
 \input{tables/tab_cost.tex}
 \end{table}
@@ -213,47 +310,24 @@ There is therefore no dominant method, and a recommendation has to name the axis
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.95\linewidth]{figures/fig3_parameter_efficiency.png}
-\caption{Macro-F1 per million trainable parameters by budget, for budgets of 500 and above. \ia{} is rank 1 in all six language-budget cells; the ratio is not monotone in budget, because the collapsed 1{,}000 cells depress every method.}
+\caption{Macro-F1 per million trainable parameters by budget for the five 3-way languages. \ia{} is rank 1 in all 30 language--budget cells; the ratio is not monotone in budget because the collapsed 1{,}000 cells depress every method.}
 \label{fig:eff}
 \end{figure}
 
-\section{Script, tokenisation and budget sensitivity}
-\label{sec:script}
-
-The ``script family'' contrast in our design is otherwise an assumption. To measure it, we tokenised the same 3{,}340 NLI pairs per language with the XLM-RoBERTa SentencePiece tokenizer (tokenizer only; no model weights, no forward pass) and computed fragmentation statistics. Table~\ref{tab:tok} and Figure~\ref{fig:tok} give the result.
-
-Telugu costs 2.33 subwords per word against 1.44 for Hindi, a factor of 1.62. 60.4\% of Telugu words are split into two or more pieces (Hindi 27.7\%), 37.1\% into three or more (Hindi 10.6\%), and 16.3\% of Telugu tokens are single characters (Hindi 8.7\%). Agglutinative morphology means Telugu uses fewer, longer words, so the tokens-per-example cost is almost identical (49.3 against 48.5, a 1.6\% difference) and truncation at 128 subwords is negligible in both languages (0.00\% and 0.06\%).
-
-The interpretation we offer is deliberately narrow. Token budget is not the mechanism: at any labelled budget the two languages consume nearly the same number of subwords. What differs is how much lexical content each token carries, and therefore how much supervision a fixed number of examples provides. Under this hypothesis, the practical consequence is a prediction rather than a result: if fragmentation per word drives the budget at which a PEFT method's advantage appears, then a finer-grained script should cross over later. With two languages we cannot test that, and we state it as a prediction for future work on, for example, Bengali (same family as Hindi, similar fragmentation) and Tamil (Dravidian, different script from Telugu).
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Tokenizer fragmentation of 3{,}340 IndicXNLI pairs per language under the XLM-RoBERTa tokenizer. Ratio is Telugu/Hindi. Tokenizer only; no model forward pass.}
-\label{tab:tok}
-\input{tables/tab_tokenizer.tex}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.95\linewidth]{figures/fig7_tokenizer.png}
-\caption{Fragmentation statistics for the two languages. Telugu splits nearly two and a half times as many words into three or more pieces, while the subword cost per example is almost unchanged.}
-\label{fig:tok}
-\end{figure}
-
-\section{Hybrid \ia{}+LoRA}
+\section{Hybrid \texorpdfstring{\ia{}}{IA3}+LoRA}
 \label{sec:hybrid}
 
-As a follow-up we trained a dual-adapter configuration that applies \ia{} rescaling and LoRA low-rank injection simultaneously (943{,}107 trainable parameters), on the same six budgets and three seeds, and evaluated on the held-out test split. Table~\ref{tab:hybrid} and Figure~\ref{fig:hybrid} compare it against the best single method in each cell.
+As a follow-up on the original two languages, we trained a dual-adapter configuration that applies \ia{} rescaling and LoRA low-rank injection simultaneously (943{,}107 trainable parameters), on the same six budgets and three seeds, and evaluated it on the held-out test split. Table~\ref{tab:hybrid} and Figure~\ref{fig:hybrid} compare it against the best single method in each cell.
 
 The hybrid wins 8 of 12 cells ($p=0.388$, mean $\Delta=+0.024$), which is not a significant improvement and should not be described as one. The pattern of the losses is more informative than the win count. The hybrid loses at 50 and at 1{,}000 examples \emph{in both languages}, and both are collapse-band budgets: the Hindi 50 hybrid collapsed in all three seeds (0.1667 with zero variance), and the 1{,}000 cells contain collapsed seeds for every method. A regression of $\Delta$ on $\log_2$ budget gives a slope of 0.0028 per doubling with $R^2=0.028$ ($p=0.60$): there is no budget trend, only a set of cells where the hybrid is not worse and a set where training failed.
 
-We therefore read the hybrid as a preliminary signal that combining rescaling with low-rank injection is not harmful and is sometimes helpful, not as evidence of a reliable improvement. Its learning-rate configuration was not searched with the same protocol as the single methods, which is the main reason to keep the claim small.
+We therefore read the hybrid as a preliminary signal that combining rescaling with low-rank injection is not harmful and is sometimes helpful, not as evidence of a reliable improvement. Its learning-rate configuration was not searched with the same protocol as the single methods, which is the main reason to keep the claim small; it was also not run on the three Phase 3 languages.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Hybrid \ia{}+LoRA against the best single method, on the held-out test split. ``Best single'' is the higher of the three single-method test means in that cell.}
+\setlength{\tabcolsep}{4pt}
+\caption{Hybrid \ia{}+LoRA against the best single method on the held-out test split (Hindi and Telugu only). ``Best single'' is the higher of the three single-method test means in that cell.}
 \label{tab:hybrid}
 \input{tables/tab_hybrid.tex}
 \end{table}
@@ -261,40 +335,45 @@ We therefore read the hybrid as a preliminary signal that combining rescaling wi
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.82\linewidth]{figures/fig5_hybrid_delta.png}
-\caption{Hybrid minus best single method, in macro-F1 points, on the test split. Losses are confined to the two budgets where training is unstable (50 and 1{,}000), in both languages.}
+\caption{Hybrid minus best single method, in macro-F1 points, on the held-out test split (Hindi and Telugu only). Losses are confined to the two budgets where training is unstable (50 and 1{,}000), in both languages.}
 \label{fig:hybrid}
 \end{figure}
 
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{Budget, not method, carries the signal.} The separation between methods is not a constant: in Telugu the spread between best and worst is 0.064 to 0.155 across the 500--2{,}000 range, while in Hindi the three methods lie within 0.004 of one another at 20{,}000. A study that trains at one size and reports a ranking is therefore reporting a point on a curve whose shape depends on the language. Our AULC values make the same point without choosing a budget.
+\textbf{Budget conditions the method effect, and the shape is not linear.} The mixed-effects model finds no method$\times$language$\times$log-budget interaction, and the band models explain why: \ia{}'s advantage rises sharply in the 500--2{,}000 band and disappears at 20{,}000, a non-monotone shape that a linear-in-log-budget interaction averages away. The band models also give the paper's positive result in its proper scope: \ia{} leads the mid-budget band in all five languages (14/15 validation and 15/15 test cells; homogeneous band contrast $+0.08$), but its lead is not sustained at 20{,}000 in four of five languages, and the 20{,}000 reversal is concentrated in Urdu. A study that trains at one size and reports a ranking is reporting a point on a curve whose shape depends on the language and on whether the chosen budget sits in the collapse band; our AULC values make the same point without choosing a budget. We do not claim that \ia{} is universally best, nor that the 20{,}000 reversal is uniform across languages.
 
-\textbf{The LoRA--DoRA null replicates three times over.} Nina et al.\ on Portuguese QA \cite{nina2026propor}, Antoli\'c and Bagi\'c Babac on English classification with five seeds and 180 runs \cite{antolic2027resource}, and now this study on Hindi and Telugu NLI all fail to find a practical accuracy advantage for DoRA, while all three find it more expensive. Three independent failures of the same positive claim, across languages, tasks and backbones, is a stronger result than a fourth positive ranking would be.
+\textbf{The LoRA--DoRA null replicates across languages and analyses.} Nina et al.\ on Portuguese QA \cite{nina2026propor}, Antoli\'c and Bagi\'c Babac on English classification with five seeds and 180 runs \cite{antolic2027resource}, and now this study on five South Asian languages all fail to find a practical accuracy advantage for DoRA, while all three find it more expensive. In our five-language mixed model DoRA vs LoRA is $-0.008$ ($p=0.769$) on validation and $-0.009$ ($p=0.759$) on test; DoRA is null in both band models; and it uses 2.1\% more parameters and 38.8\% more GPU time. Three independent nulls across languages, tasks and backbones are a stronger result than another positive ranking would be.
 
-\textbf{Disagreement with the closest prior work is explicable.} Stackhouse and Debenedetto \cite{stackhouse2026systematic} rank \ia{} last of eight methods on indigenous-language NMT, whereas we find it leading at mid budget. The settings differ in the ways that matter for a rescaling method: they use a decoder-only-vs-encoder difference (NLLB-200 is encoder-decoder, XLM-R is an encoder), a generation objective rather than sentence classification, and a different learning-rate search. A method that learns only per-layer rescaling has less capacity to reshape a decoder's generative distribution than to re-weight encoder features for a classification head. We do not claim our ranking generalises to NMT; we claim that the two results together show a ranking cannot be transported across tasks without evidence.
+\textbf{Disagreement with the closest prior work is explicable.} Stackhouse and Debenedetto \cite{stackhouse2026systematic} rank \ia{} last of eight methods on indigenous-language NMT, whereas we find it leading at mid budget. The settings differ in ways that matter for a rescaling method: they use NLLB-200 (encoder--decoder) rather than an encoder, a generation objective rather than sentence classification, and a different learning-rate search. A method that learns only per-layer rescaling has less capacity to reshape a decoder's generative distribution than to re-weight encoder features for a classification head. We do not claim our ranking generalises to NMT; the two results together show that a ranking cannot be transported across tasks without evidence. The HuRTE case study makes the same point within our own study: \ia{}'s mid-budget lead in 3-way NLI does not appear on a 2-way task that sits at the majority floor.
 
-\textbf{Reliability should be reported.} 22.2\% of our runs are unusable, and they are not randomly distributed: they cluster at two budgets and they move the mean macro-F1 of a cell by up to 0.15. Within a single cell the spread across methods reaches 0.19 macro-F1 at Hindi 1{,}000, which is larger than most of the method differences the paper is about. Any comparison that quietly drops failed runs, or that reports a single seed, will overstate differences between methods. The collapse cluster at 1{,}000 examples also creates the illusion of a non-monotone learning curve, which is a training artefact rather than a property of data scaling.
+\textbf{Reliability should be reported, and the collapse definition matters.} 24.4\% of our main-grid runs are unusable, and they are not randomly distributed: they cluster at 100 and 1{,}000 examples and move the mean macro-F1 of a cell by up to 0.17. The class-balance audit rejects the obvious sampling explanation, and the five-seed check separates a genuine Hindi 1{,}000 \ia{} effect from the genuine noise at 100 and from the still-unstable Telugu 1{,}000 cells. Within a single cell the spread across methods reaches 0.19 macro-F1 at Hindi 1{,}000, larger than most of the method differences the paper is about. The HuRTE case adds a second warning: on an imbalanced 2-way task, a chance-accuracy collapse rule missed 25 single-class runs that sat at the majority floor. Any comparison that drops failed runs, reports a single seed, or uses a symmetric chance rule on an imbalanced task will overstate differences between methods.
+
+\textbf{A measured negative result on tokenization.} The earlier two-language version of this work proposed fragmentation as a candidate mechanism for budget sensitivity. Measuring it in six languages and testing it in five does not support that hypothesis: Urdu has both the lowest fertility and a large mid-budget \ia{} advantage, and the largest 20{,}000 reversal; token cost per example differs little across scripts. It is better to report this negative result than to keep a post-hoc mechanism that the broader data do not support.
 
 \section{Threats to validity}
+\label{sec:threats}
 
-\textbf{Two languages, one backbone, one task.} The cross-script claim rests on Hindi and Telugu, and the NLI result may not transfer to generation, sequence labelling or decoder-only models. The claim we defend is the conditional one: the ranking is not stable across the conditions we tested.
+\textbf{Five languages, one backbone, one task family, one separate case study.} The cross-language claim covers Hindi, Telugu, Urdu, Bengali and Tamil, all in a single backbone (XLM-RoBERTa-base) and a single three-way NLI task family; Hungarian HuRTE is a separate 2-way validation-only case study. The NLI result may not transfer to generation, sequence labelling or decoder-only models. Urdu uses XNLI while the other four use IndicXNLI, so corpus/translation differences are partly confounded with language. The claim we defend is the conditional one: the ranking is not stable across the conditions we tested.
 
-\textbf{Three seeds.} With $n=3$ no pairwise test has useful power, and our intervals describe seed variation only. This is why the positive result is reported as a cell-level sign test and an effect size rather than as a significant difference. More seeds would strengthen the claims; re-analysis cannot substitute for them.
+\textbf{Three seeds (five at two budgets in two languages).} With $n=3$ no pairwise test has useful power, and our intervals describe seed variation only. The random-intercept variance in the mixed model rests on three seed groups, so it is imprecisely estimated (ICC $\approx0.01$); we therefore report a seed-fixed, cell-clustered OLS sensitivity check, which agrees. The five-seed extension covers only Hindi and Telugu at budgets 100 and 1{,}000; its three-way LRT is borderline ($p=0.067$ validation, $p=0.047$ test) and is driven by the Hindi 1{,}000 cell. The band models involve multiple contrasts and were specified to describe the non-monotone pattern; their $p$-values are not adjusted for multiplicity and should be read with the effect sizes and cell counts.
 
-\textbf{Learning rate selected on the reporting split.} The pooled search used the same validation split that we report, which introduces a mild optimistic bias. A held-out pilot split or nested selection would remove it.
+\textbf{Linear model misspecification.} A linear-in-log-budget interaction cannot capture a mid-budget peak followed by a 20{,}000 reversal, and its non-significant three-way block should not be read as evidence that method differences are homogeneous at every budget. The band models are coarser summaries; the significant 20{,}000 method$\times$language interaction is driven mainly by Urdu, and the 20{,}000 gaps in Telugu, Bengali and Tamil are small (0.002--0.021). Conversely, the band models cannot resolve where within 500--2{,}000 or between 2{,}000 and 20{,}000 the change happens.
+
+\textbf{Learning rate selected on the reporting split.} The pooled searches used the same validation split that we report, which introduces a mild optimistic bias; a held-out pilot split or nested selection would remove it. The AdaLoRA/VeRA search was run at only one budget (2{,}000) with two seeds and an eight-point grid, and evaluated at three budgets, so the baselines may be somewhat under-tuned relative to the primary methods (though the search protocol is the same in kind).
 
 \textbf{Epoch schedule confounded with budget.} Epochs vary by budget, so budget and update count are not independently varied. We show that step count alone does not explain the collapse pattern, but the design still cannot separate the two factors cleanly.
 
-\textbf{Unexplained collapse.} We report the 100 and 1{,}000 clusters and rule out data volume and step count, but we do not identify the cause. A controlled study of optimiser state, warm-up and batch composition at those budgets would be needed.
+\textbf{Unexplained collapse and limited balance audit.} We report the 100 and 1{,}000 clusters and rule out method, data volume, step count and class imbalance (the balance audit was done on the Hindi/Telugu subsets), but we do not identify the cause for the new languages. Optimizer state, warm-up, batch composition and the interaction of the \ia{} learning rate with early stopping remain candidates. A controlled study at those budgets would be needed.
 
-\textbf{Untuned hybrid.} The hybrid adapter's learning rate was not searched with the same protocol as the single methods, so its comparison is preliminary.
+\textbf{Hungarian case study and truncation.} HuRTE has only 45 validation runs, no labelled test split, a small imbalanced validation set (243 rows) and a majority floor, and 21.8\% of its pairs exceed 128 tokens (mitigated by \texttt{max\_length=256}, with 0.84\% still exceeding 256). It cannot rank methods; it is included because its failure mode is informative.
 
-\textbf{No full-data scale.} The largest budget is about 5\% of the available training data per language; whether \ia{}'s mid-budget advantage persists at full scale is untested.
+\textbf{Other limitations.} The hybrid adapter's learning rate was not searched with the same protocol as the single methods, and it was run only on Hindi and Telugu. The largest budget is 20{,}000 examples, about 5\% of the available 392{,}702-row training pool, so whether the mid-budget advantage persists at full scale is untested. No full fine-tuning baseline was run, and trained adapters are kept on Kaggle rather than in the repository.
 
 \section{Conclusion}
 
-We compared LoRA, DoRA and \ia{} on two Indic languages across six annotation budgets and three seeds, and treated training failure as data rather than noise. The ranking of the methods is not a fixed property: it changes with budget, it reverses between Hindi and Telugu at the largest budget, and it is undetermined at the budgets where a fifth of all runs collapse. Within that variability, three statements are robust. LoRA and DoRA are practically equivalent while DoRA is the more expensive option. \ia{} gives the most accuracy per trainable parameter and leads the 500--2{,}000 band, though not significantly at conventional levels. And the cost comparison has no single winner, because parameter count and wall-clock favour different methods. We release all 252 runs, the adapter manifest, the analysis scripts and the gap-matrix coding so that the reliability claims can be checked and extended.
+We compared LoRA, DoRA and \ia{} on five South Asian languages across six annotation budgets and three seeds, with targeted five-seed checks, two new baselines, a hybrid adapter and a separate Hungarian 2-way case study, and treated training failure as data rather than noise. The ranking of the methods is not a fixed property: a five-language mixed model finds no three-way method$\times$language$\times$log-budget interaction, the band models show a homogeneous \ia{} advantage in the 500--2{,}000 band (14/15 validation and 15/15 test cells) that disappears at 20{,}000 in four of five languages, and a quarter of all runs collapse non-monotonically for reasons that class balance does not explain. LoRA and DoRA are practically equivalent while DoRA is the more expensive option; \ia{} gives the most accuracy per trainable parameter (rank 1 in 30/30 cells) and leads the mid-budget band, but its lead is not sustained everywhere; neither AdaLoRA nor VeRA changes the comparison; and the cost comparison has no single winner, because parameter count and wall-clock favour different methods. We release the result tables, analysis scripts, protocol and gap-matrix coding for all 805 evaluated runs so that the reliability claims can be checked and extended.
 
 \section*{Acknowledgments}
 We thank the NVIDIA Kimi community and the Kaggle platform for Tesla T4 compute, and Dr.~Rajesh Duvvuru for guidance throughout the project.
@@ -316,23 +395,53 @@ S.~Manoj & Investigation, validation, writing -- review and editing \\
 R.~Duvvuru & Supervision, writing -- review and editing \\
 \bottomrule
 \end{tabular}
-\caption{Contributions follow the CRediT taxonomy. Each author confirms their own row before submission.}
+\caption{Contributions follow the CRediT taxonomy.}
 \end{table}
 
 \section{Reproducibility}
+\label{app:repro}
 
-All numbers in this paper are generated from released result files by four scripts, with no hand-copied values.
+All numbers, tables and figures in this paper are generated from released result files by scripts in the repository, with no hand-copied table values.
 \begin{itemize}\setlength{\itemsep}{0.1em}
-\item \texttt{no\_gpu\_extension.py}: AULC, critical budget, consistency tests, rank stability, cost, collapse rates, robustness.
+\item \texttt{validators} (\texttt{validate\_phase2.py}, \texttt{validate\_phase3.py}): check the downloaded Phase 2 and Phase 3 result files before analysis.
+\item \texttt{phase4\_analysis.py} and \texttt{mixed\_effects.py}: five-language summaries, HuRTE summaries, AULC, collapse, efficiency and the mixed-effects/band models.
+\item \texttt{no\_gpu\_extension.py} and \texttt{collapse\_balance\_audit.py}: Phase 1 summaries, hybrid analysis, collapse rates and the class-balance audit.
 \item \texttt{tokenizer\_analysis.py}: the fragmentation measurements of Section~\ref{sec:script}.
-\item \texttt{make\_tables.py}: every table, generated directly from the CSV results.
-\item \texttt{make\_figures.py}: every figure.
+\item \texttt{phase2\_analysis.py} and \texttt{phase3\_analysis.py}: five-seed and baseline summaries and the Phase 3 new-language summaries.
+\item \texttt{make\_tables.py} and \texttt{make\_figures.py}: every table and figure in this paper, generated directly from the CSV results.
 \end{itemize}
-The run archive is the \texttt{notebooks/} directory (notebooks 00--10). A public copy is available at
+The run archive is the \texttt{notebooks/} directory (notebooks 00--10) plus the \texttt{phase2/} and \texttt{phase3/} directories. A public copy is available at
 \begin{center}
-\url{https://github.com/venkatkollu/indic-peft-comparison/tree/main/notebooks}
+\url{https://github.com/venkatkollu/indic-peft-comparison}
 \end{center}
-The primary sweep and hybrid notebooks are included for provenance. Trained adapters are indexed in \texttt{adapter\_manifest.csv} and are not required to reproduce any reported number.
+Trained adapters are indexed in \texttt{adapter\_manifest.csv}, are not required to reproduce any reported number, and are not stored in the repository. The derived summary files for this version are in \texttt{results/15-paper-v2/}.
+
+\section{Held-out test cell means}
+\label{app:test}
+
+Table~\ref{tab:test} gives the held-out test analogue of Table~\ref{tab:main}. The pattern matches validation: \ia{} leads the 500--2{,}000 band in all 15 language--budget cells and trails at 20{,}000 in four of five languages; the mean absolute test$-$validation gap is 0.0028 and the top method agrees in 23/30 cells.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Mean macro-F1 on the held-out test split, with half-widths of the two-sided 95\% $t$-interval across three seeds in parentheses. Bold marks the highest mean in the row; bold is a description, not a significance claim. Collapsed runs are included.}
+\label{tab:test}
+\input{tables/tab_test.tex}
+\end{table}
+
+\section{Full mixed-effects coefficients}
+\label{app:mixed}
+
+Table~\ref{tab:mixed_full} lists all fixed-effect coefficients of the five-language model in Table~\ref{tab:mixed}, including the non-significant two-way and three-way terms. Reference levels are LoRA and Hindi; \texttt{log-budget} is $\log_2(\mathrm{budget}/1000)$. The model includes a random intercept by seed; the estimated ICC is 0.0095 on validation and 0.0086 on held-out test. The model was fitted by maximum likelihood (POWELL, converged) with 270 runs per split.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Full fixed-effect coefficients (standard errors in parentheses) for the five-language mixed-effects model on validation and held-out test. Reference levels: LoRA, Hindi; \texttt{log-budget} centred at 1{,}000 examples. The three-way block tests are in Table~\ref{tab:mixed}.}
+\label{tab:mixed_full}
+\input{tables/tab_mixed_full.tex}
+\end{table}
 
 \begin{thebibliography}{99}\small
 
@@ -361,6 +470,11 @@ Belanec, R., Pecher, B., Srba, I., Bielikova, M. (2026).
 PEFT-Bench: A parameter-efficient fine-tuning methods benchmark.
 \emph{EACL 2026}, 3035--3054.
 
+\bibitem{conneau2018xnli}
+Conneau, A., Lample, G., Ranzato, M., Denoyer, L., J\'egou, H. (2018).
+XNLI: Evaluating cross-lingual sentence representations.
+\emph{EMNLP 2018}.
+
 \bibitem{conneau2020xlmr}
 Conneau, A., Khandelwal, K., Goyal, N., Chaudhary, V., Wenzek, G., Guzm\'an, F., Grave, E., Ott, M., Zettlemoyer, L., Stoyanov, V. (2020).
 Unsupervised cross-lingual representation learning at scale.
@@ -385,6 +499,11 @@ LoRA: Low-rank adaptation of large language models.
 Khade, O., Jagdale, S., Phaltankar, A., Takalikar, G., Joshi, R. (2025).
 Challenges in adapting multilingual LLMs to low-resource languages using LoRA PEFT tuning.
 \emph{CHiPSAL 2025}, 217--222.
+
+\bibitem{kopiczko2024vera}
+Kopiczko, D.~J., Blankevoort, T., Asano, Y.~M. (2024).
+VeRA: Vector-based random matrix adaptation.
+\emph{ICLR 2024}; arXiv:2310.11454.
 
 \bibitem{liu2022ia3}
 Liu, H., Tam, D., Muqeeth, M., Mohta, J., Huang, T., Bansal, M., Raffel, C. (2022).

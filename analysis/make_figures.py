@@ -3,6 +3,15 @@ Regenerate every figure in paper/figures/ from the CSV results.
 
 No model, no training, no GPU: matplotlib only.
 
+Inputs:
+  results/05-full-experiment-sweep/, results/07-test-set-evaluation/
+  results/11-no-gpu-extensions/ (hybrid and Phase 1 summaries)
+  results/12-tokenizer-analysis/ (tokenizer stats)
+  results/13-phase2-extensions/ (seeds 5, baselines)
+  results/14-new-languages/ (Phase 3 summaries, tokenizer gaps)
+  results/15-paper-v2/ (five-language summaries, HuRTE, mixed models)
+  data/gap_matrix.csv
+
 Usage: python3 analysis/make_figures.py
 """
 
@@ -18,11 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results"
 EXT = RES / "11-no-gpu-extensions"
 TOK = RES / "12-tokenizer-analysis"
+P4 = RES / "15-paper-v2"
+P3 = RES / "14-new-languages"
 FIG = ROOT / "paper" / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
-    "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
+    "font.size": 9, "axes.titlesize": 9.5, "axes.labelsize": 8.5,
+    "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
     "figure.dpi": 200, "savefig.dpi": 200, "savefig.bbox": "tight",
     "axes.spines.top": False, "axes.spines.right": False,
 })
@@ -31,102 +43,149 @@ COLORS = {"lora": "#3b6fb6", "dora": "#c2503f", "ia3": "#2e8b57",
           "hybrid_ia3_lora": "#7b4fa8"}
 LABELS = {"lora": "LoRA", "dora": "DoRA", "ia3": "IA$^3$",
           "hybrid_ia3_lora": "Hybrid IA$^3$+LoRA"}
-LANGS = [("hi", "Hindi (Devanagari)"), ("te", "Telugu (Telugu script)")]
+LANGS = [("hi", "Hindi"), ("te", "Telugu"), ("ur", "Urdu"),
+         ("bn", "Bengali"), ("ta", "Tamil")]
 METHODS = ["lora", "dora", "ia3"]
+BUDGETS = [50, 100, 500, 1000, 2000, 20000]
 
-summary = pd.read_csv(RES / "06-results-analysis" / "summary_with_ci.csv")
-ranks = pd.read_csv(RES / "06-results-analysis" / "ranking_table.csv")
-collapse = pd.read_csv(EXT / "08_collapse_rates_wilson.csv")
-eff = pd.read_csv(EXT / "07_compute_efficiency.csv")
-cost = pd.read_csv(EXT / "13_grid_cost_pareto.csv")
+cell = pd.read_csv(P4 / "01_5lang_cell_summary.csv")
+aulc = pd.read_csv(P4 / "02_5lang_aulc.csv")
+collapse = pd.read_csv(P4 / "04_5lang_collapse_rates.csv")
+stab = pd.read_csv(P4 / "05_5lang_rank_stability.csv")
+eff = pd.read_csv(P4 / "10_5lang_efficiency.csv")
+hu = pd.read_csv(P4 / "12_hu_cell_summary.csv")
 hyb = pd.read_csv(EXT / "09_hybrid_vs_best_single_test.csv")
-cells = pd.read_csv(EXT / "03_cell_level_deltas.csv")
 gapm = pd.read_csv(ROOT / "data" / "gap_matrix.csv")
+tok_hi = pd.read_csv(TOK / "tokenizer_stats.csv")
+tok_p3 = pd.read_csv(TOK / "phase3_tokenizer_stats.csv")
+tok_gap = pd.read_csv(P3 / "06_tokenizer_rank_gap.csv")
 
-BUDGETS = sorted(ranks["budget"].unique())
 
-
-def budget_axis(ax):
+def budget_axis(ax, include_20k=True):
     ax.set_xscale("log")
-    ax.set_xticks(BUDGETS)
-    ax.set_xticklabels([f"{b//1000}k" if b >= 1000 else str(b) for b in BUDGETS])
+    ticks = BUDGETS if include_20k else BUDGETS[:-1]
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f"{b//1000}k" if b >= 1000 else str(b) for b in ticks])
     ax.set_xlabel("Training examples (log scale)")
     ax.minorticks_off()
 
 
 # ---------------------------------------------------------------- fig 1 curves
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7), sharey=True)
-for ax, (lang, name) in zip(axes, LANGS):
+fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.7), sharey=True)
+for ax, (lang, name) in zip(axes.flat[:5], LANGS):
+    d0 = cell[cell.language == lang]
     for m in METHODS:
-        d = summary[(summary.language == lang) & (summary["method"] == m)].sort_values("budget")
-        ax.plot(d["budget"], d["f1_mean"], marker="o", ms=3.5, lw=1.6,
+        d = d0[d0["method"] == m].sort_values("budget")
+        ax.plot(d["budget"], d["val_f1_mean"], marker="o", ms=3, lw=1.4,
                 color=COLORS[m], label=LABELS[m])
-        ax.fill_between(d["budget"], d["f1_mean"] - d["f1_ci95"] / 2,
-                        d["f1_mean"] + d["f1_ci95"] / 2, color=COLORS[m], alpha=0.18, lw=0)
+        ax.fill_between(d["budget"], d["val_f1_mean"] - d["val_f1_ci95_halfwidth"],
+                        d["val_f1_mean"] + d["val_f1_ci95_halfwidth"],
+                        color=COLORS[m], alpha=0.16, lw=0)
     ax.axhline(1 / 3, ls=":", c="grey", lw=1)
-    ax.text(BUDGETS[0], 1 / 3 + 0.012, "chance", color="grey", fontsize=7)
+    ax.text(55, 1 / 3 + 0.02, "chance (1/3)", color="grey", fontsize=6.5)
     ax.set_title(name)
     budget_axis(ax)
-axes[0].set_ylabel("Macro-F1 (validation, mean $\\pm$ 95% seed CI)")
-axes[0].legend(frameon=False, fontsize=8)
+    ax.set_ylim(0.10, 0.78)
+
+ax = axes.flat[5]
+for m in METHODS:
+    d = hu[hu["method"] == m].sort_values("budget")
+    ax.plot(d["budget"], d["val_f1_mean"], marker="o", ms=3, lw=1.4,
+            color=COLORS[m], label=LABELS[m])
+    ax.fill_between(d["budget"], d["val_f1_mean"] - d["val_f1_ci95_halfwidth"],
+                    d["val_f1_mean"] + d["val_f1_ci95_halfwidth"],
+                    color=COLORS[m], alpha=0.16, lw=0)
+majority_f1 = 135 / (243 + 135)
+ax.axhline(majority_f1, ls=":", c="grey", lw=1)
+ax.text(55, majority_f1 + 0.02, "majority macro-F1", color="grey", fontsize=6.5)
+ax.set_title("Hungarian (HuRTE, val only)")
+budget_axis(ax)
+for a in axes[:, 0]:
+    a.set_ylabel("Validation macro-F1\n(mean $\\pm$ 95% seed CI)")
+axes.flat[0].legend(frameon=False, fontsize=7, loc="upper left")
+fig.tight_layout(pad=0.6)
 fig.savefig(FIG / "fig1_learning_curves.png")
 plt.close(fig)
 
 # -------------------------------------------------------------- fig 2 collapse
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6))
-pooled = collapse[collapse.scope.str.startswith("budget=")].copy()
-pooled["b"] = pooled.scope.str.extract(r"=(\d+)").astype(int)
-pooled = pooled.sort_values("b")
-x = np.arange(len(pooled))
-axes[0].bar(x, pooled.rate * 100, color="#555555", width=0.65)
-axes[0].errorbar(x, pooled.rate * 100,
-                 yerr=np.clip(np.vstack([(pooled.rate - pooled.wilson_lo) * 100,
-                                         (pooled.wilson_hi - pooled.rate) * 100]), 0, None),
-                 fmt="none", ecolor="black", capsize=3, lw=1)
-axes[0].set_xticks(x)
-axes[0].set_xticklabels([f"{b//1000}k" if b >= 1000 else str(b) for b in pooled.b])
-axes[0].set_title("Collapse rate by annotation budget")
-axes[0].set_xlabel("Training examples")
-axes[0].set_ylabel("% of runs collapsed (Wilson 95% CI)")
-for i, (r, n) in enumerate(zip(pooled.rate, pooled.runs)):
-    axes[0].text(i, r * 100 + 3, f"{r*100:.0f}%", ha="center", fontsize=7)
-
-per_method = collapse[collapse.scope.str.startswith("method=")].copy()
-per_method["m"] = per_method.scope.str.replace("method=", "")
-per_method = per_method.set_index("m").loc[METHODS].reset_index()
-xm = np.arange(len(per_method))
-axes[1].bar(xm, per_method.rate * 100, color=[COLORS[m] for m in per_method["m"]], width=0.55)
-axes[1].errorbar(xm, per_method.rate * 100,
-                 yerr=np.clip(np.vstack([(per_method.rate - per_method.wilson_lo) * 100,
-                                         (per_method.wilson_hi - per_method.rate) * 100]), 0, None),
-                 fmt="none", ecolor="black", capsize=3, lw=1)
-axes[1].set_xticks(xm)
-axes[1].set_xticklabels([LABELS[m] for m in per_method["m"]])
-axes[1].set_title("Collapse rate by method (36 runs each)")
-axes[1].set_ylabel("% of runs collapsed")
+fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.45))
+panel_data = []
+for b in BUDGETS:
+    r = collapse[(collapse.scope_type == "budget") & (collapse.scope == str(b))].iloc[0]
+    panel_data.append(("Budget", r, "#555555"))
+for m in METHODS:
+    r = collapse[(collapse.scope_type == "method") & (collapse.scope == m)].iloc[0]
+    panel_data.append(("Method", r, COLORS[m]))
+for lang, _ in LANGS:
+    r = collapse[(collapse.scope_type == "language") & (collapse.scope == lang)].iloc[0]
+    panel_data.append(("Language", r, "#7b4fa8"))
+groups = {
+    "Budget": [row for row in panel_data if row[0] == "Budget"],
+    "Method": [row for row in panel_data if row[0] == "Method"],
+    "Language": [row for row in panel_data if row[0] == "Language"],
+}
+titles = {
+    "Budget": "By budget (45 runs each)",
+    "Method": "By method (90 runs each)",
+    "Language": "By language (54 runs each)",
+}
+xlabels = {
+    "Budget": [f"{b//1000}k" if b >= 1000 else str(b) for b in BUDGETS],
+    "Method": [LABELS[m] for m in METHODS],
+    "Language": [name for _, name in LANGS],
+}
+for ax, key in zip(axes, ["Budget", "Method", "Language"]):
+    rows = groups[key]
+    rates = np.array([r.rate for _, r, _ in rows]) * 100
+    lo = np.array([r.wilson_lo for _, r, _ in rows]) * 100
+    hi = np.array([r.wilson_hi for _, r, _ in rows]) * 100
+    x = np.arange(len(rows))
+    ax.bar(x, rates, color=[c for _, _, c in rows], width=0.62)
+    ax.errorbar(x, rates, yerr=[np.clip(rates - lo, 0, None), np.clip(hi - rates, 0, None)],
+                fmt="none", ecolor="black", capsize=2.5, lw=0.9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(xlabels[key], rotation=0 if key != "Language" else 35,
+                       ha="center" if key != "Language" else "right")
+    ax.set_title(titles[key])
+    ax.set_ylim(0, 92)
+    for i, (r, hi_i) in enumerate(zip(rates, hi)):
+        ax.text(i, min(hi_i + 3, 88), f"{r:.0f}%", ha="center", fontsize=6.5)
+axes[0].set_ylabel("% collapsed (Wilson 95% CI)")
+fig.tight_layout(pad=0.5)
 fig.savefig(FIG / "fig2_collapse_map.png")
 plt.close(fig)
 
 # ----------------------------------------------------------- fig 3 efficiency
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.8))
-sub = eff[eff.budget >= 500]
-w = 0.26
-for lang, ax in zip(["hi", "te"], axes):
-    d = sub[sub.language == lang]
-    for i, m in enumerate(METHODS):
-        dd = d[d["method"] == m].sort_values("budget")
-        ax.bar(np.arange(len(BUDGETS[2:])) + (i - 1) * w, dd["f1_per_mparam"],
-               width=w, color=COLORS[m], label=LABELS[m])
-    ax.set_xticks(np.arange(len(BUDGETS[2:])))
-    ax.set_xticklabels([f"{b//1000}k" if b >= 1000 else str(b) for b in BUDGETS[2:]])
-    ax.set_xlabel("Training examples")
-    ax.set_title("Hindi" if lang == "hi" else "Telugu")
-    ax.set_ylabel("Macro-F1 per million trainable parameters")
-axes[0].legend(frameon=False, fontsize=8)
+fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.2), sharey=True)
+handles = []
+for ax, (lang, name) in zip(axes.flat[:5], LANGS):
+    d0 = eff[eff.language == lang]
+    for m in METHODS:
+        d = d0[d0["method"] == m].sort_values("budget")
+        line, = ax.plot(d["budget"], d["f1_per_mparam"], marker="o", ms=2.8,
+                        lw=1.3, color=COLORS[m], label=LABELS[m])
+        if not handles:
+            handles.append(line)
+    ax.set_title(name)
+    budget_axis(ax)
+    ax.set_ylim(0, 1.15)
+for a in axes[:, 0]:
+    a.set_ylabel("F1 per million trainable params")
+ax = axes.flat[5]
+ax.axis("off")
+ax.legend(handles=[axes.flat[0].lines[i] for i in range(3)],
+          labels=[LABELS[m] for m in METHODS], frameon=False, fontsize=8,
+          loc="upper left")
+ax.text(0.0, 0.42,
+        "IA$^3$ is rank 1 on F1 per million\ntrainable parameters in 30/30\n"
+        "language-budget cells (20/20 at\nbudgets of 500 or more).\n\n"
+        "Collapsed 1,000-example cells\ndepress every method's ratio.",
+        fontsize=8, va="top", transform=ax.transAxes)
+fig.tight_layout(pad=0.5)
 fig.savefig(FIG / "fig3_parameter_efficiency.png")
 plt.close(fig)
 
-# ------------------------------------------------------- fig 4 gap matrix (new)
+# ------------------------------------------------------- fig 4 gap matrix
 def _multi_script(s):
     s = str(s).strip().lower()
     return s == "multiple" or "," in s or "+" in s
@@ -180,47 +239,90 @@ ax.set_xlabel("Hybrid minus best single method (macro-F1 points, test split)")
 fig.savefig(FIG / "fig5_hybrid_delta.png")
 plt.close(fig)
 
-# ------------------------------------------------------ fig 6 rank reversal
+# ------------------------------------------ fig 6 rank grid and seed agreement
 from matplotlib.colors import ListedColormap
 
 RANK_CMAP = ListedColormap(["#3f9e5f", "#f0e39a", "#c2503f"])  # 1st, 2nd, 3rd
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.5), constrained_layout=True)
-for ax, (lang, name) in zip(axes, LANGS):
-    d = ranks[ranks.language == lang].set_index("budget")[METHODS]
-    rk = d.rank(axis=1, ascending=False, method="first")
-    ax.imshow(rk.T.values - 1, cmap=RANK_CMAP, vmin=0, vmax=2, aspect="auto")
-    ax.set_xticks(range(len(BUDGETS)))
-    ax.set_xticklabels([f"{b//1000}k" if b >= 1000 else str(b) for b in BUDGETS], fontsize=8)
-    ax.set_yticks(range(3))
-    ax.set_yticklabels([LABELS[m] for m in METHODS], fontsize=8)
-    for i in range(3):
-        for j, b in enumerate(BUDGETS):
-            ax.text(j, i, f"{d.loc[b, METHODS[i]]:.2f}", ha="center", va="center", fontsize=7)
-    ax.set_title(name)
-    ax.set_xlabel("Training examples")
-    ax.tick_params(length=0)
-    for s in ax.spines.values():
-        s.set_visible(False)
-fig.text(0.5, -0.04, "Cells show macro-F1; colour encodes rank (green = best, red = worst).",
-         ha="center", fontsize=8)
+fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.9),
+                         gridspec_kw={"width_ratios": [1.25, 1.0]})
+ax = axes[0]
+d = (cell[cell.budget == 20000]
+     .pivot(index="language", columns="method", values="val_f1_mean")
+     .loc[[l for l, _ in LANGS], METHODS])
+rk = d.rank(axis=1, ascending=False, method="first")
+ax.imshow(rk.T.values - 1, cmap=RANK_CMAP, vmin=0, vmax=2, aspect="auto")
+ax.set_xticks(range(len(LANGS)))
+ax.set_xticklabels([name for _, name in LANGS], fontsize=7.5)
+ax.set_yticks(range(3))
+ax.set_yticklabels([LABELS[m] for m in METHODS], fontsize=8)
+for i, m in enumerate(METHODS):
+    for j, (lang, _) in enumerate(LANGS):
+        ax.text(j, i, f"{d.loc[lang, m]:.2f}", ha="center", va="center", fontsize=7.5)
+ax.set_title("20,000 examples: macro-F1 and rank")
+ax.tick_params(length=0)
+for s in ax.spines.values():
+    s.set_visible(False)
+
+ax = axes[1]
+w = (stab.pivot(index="language", columns="budget", values="val_kendall_w_across_seeds")
+     .loc[[l for l, _ in LANGS], BUDGETS])
+im = ax.imshow(w.values, cmap="Blues", vmin=0, vmax=1, aspect="auto")
+ax.set_xticks(range(len(BUDGETS)))
+ax.set_xticklabels([f"{b//1000}k" if b >= 1000 else str(b) for b in BUDGETS], fontsize=7.5)
+ax.set_yticks(range(len(LANGS)))
+ax.set_yticklabels([name for _, name in LANGS], fontsize=7.5)
+for i in range(len(LANGS)):
+    for j in range(len(BUDGETS)):
+        val = w.values[i, j]
+        ax.text(j, i, f"{val:.2f}", ha="center", va="center", fontsize=6.5,
+                color="white" if val > 0.55 else "black")
+ax.set_title("Seed agreement: Kendall's $W$ (validation)")
+ax.set_xlabel("Training examples")
+ax.tick_params(length=0)
+for s in ax.spines.values():
+    s.set_visible(False)
+fig.tight_layout(pad=0.7)
 fig.savefig(FIG / "fig6_rank_reversal.png")
 plt.close(fig)
 
 # ---------------------------------------------------------- fig 7 tokenizer
-tp = pd.read_csv(TOK / "tokenizer_stats.csv").set_index("language").loc[["hi", "te"]]
-fields = [("subwords_per_word_mean", "Subwords per word"),
-          ("pct_words_split_ge2", "Words split into\n2+ pieces (%)"),
-          ("pct_words_split_ge3", "Words split into\n3+ pieces (%)"),
-          ("pct_single_char_pieces", "Single-character\ntokens (%)")]
-fig, axes = plt.subplots(1, len(fields), figsize=(7.0, 2.3), constrained_layout=True)
-for ax, (col, title) in zip(axes, fields):
-    vals = tp[col].values
-    ax.bar([0, 1], vals, color=["#b5651d", "#2e8b57"], width=0.6)
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels(["Hindi", "Telugu"], fontsize=8)
-    ax.set_title(title, fontsize=8)
-    for i, v in enumerate(vals):
-        ax.text(i, v, f"{v:.1f}", ha="center", va="bottom", fontsize=7.5)
+t = tok_hi.set_index("language")
+t3 = tok_p3.set_index("language")
+tok_order = ["hi", "te", "ur", "bn", "ta", "hu"]
+tok_names = {"hi": "Hindi", "te": "Telugu", "ur": "Urdu",
+             "bn": "Bengali", "ta": "Tamil", "hu": "Hungarian"}
+sw = []
+for lang in tok_order:
+    src = t if lang in t.index else t3
+    sw.append(float(src.loc[lang, "subwords_per_word_mean"]))
+fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.7))
+ax = axes[0]
+bar_colors = ["#3b6fb6", "#2e8b57", "#7b4fa8", "#c2503f", "#b5651d", "#666666"]
+x = np.arange(len(tok_order))
+ax.bar(x, sw, color=bar_colors, width=0.62)
+ax.set_xticks(x)
+ax.set_xticklabels([tok_names[l] for l in tok_order], rotation=25, ha="right")
+ax.set_ylabel("Subwords per whitespace word")
+ax.set_title("XLM-R tokenizer fragmentation")
+ax.set_ylim(0, 2.75)
+for i, v in enumerate(sw):
+    ax.text(i, v + 0.04, f"{v:.2f}", ha="center", fontsize=7)
+
+ax = axes[1]
+tg = tok_gap.set_index("language").loc[[l for l, _ in LANGS]]
+ax.scatter(tg["subwords_per_word"], tg["val_ia3_minus_lora"], s=46,
+           color="#2e8b57", zorder=3)
+for lang, name in LANGS:
+    row = tg.loc[lang]
+    ax.annotate(name, (row["subwords_per_word"], row["val_ia3_minus_lora"]),
+                textcoords="offset points", xytext=(0, 6), ha="center", fontsize=7)
+ax.axhline(0, color="grey", lw=0.8, ls=":")
+ax.set_xlabel("XLM-R subwords per word")
+ax.set_ylabel("Mean validation IA$^3$ $-$ LoRA gap")
+ax.set_title("Fertility does not order the gap")
+ax.set_xlim(1.15, 2.55)
+ax.set_ylim(0, 0.055)
+fig.tight_layout(pad=0.7)
 fig.savefig(FIG / "fig7_tokenizer.png")
 plt.close(fig)
 

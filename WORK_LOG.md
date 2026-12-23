@@ -13,7 +13,8 @@ It says what is happening, what is next, and what changed last.
 4. Update this file after every change you make. Add one entry at the bottom of
    `Change log` with: date, branch, what changed, files, result, next step.
 5. Keep the user-facing text short and in simple English.
-6. Do not add new claims to `paper/paper.tex` before the Phase 4 rewrite.
+6. Phase 4 is done. Keep paper claims tied to generated results; after changing
+   analysis or text, rerun `make_tables.py`, `make_figures.py` and rebuild the PDF.
 
 ## Current state (23 December 2026)
 
@@ -25,7 +26,7 @@ It says what is happening, what is next, and what changed last.
 | Phase 1 | Done (mixed-effects model, collapse audit, tables, citations) |
 | Phase 2 | **COMPLETE and validated 22 Dec 2026 (24+24 seeds5 runs, 64 LR search, 36+36 baseline runs)** |
 | Phase 3 | **COMPLETE and validated 23 Dec 2026** — `ur`/`bn`/`ta` 54 validation + 54 test runs each; `hu` HuRTE 45 validation runs (no labeled test); outputs in `results/14-new-languages/`; validator PASS; summaries 01-06 and `FINDINGS.md` written |
-| Phase 4 | Not started (paper rewrite) |
+| Phase 4 | **COMPLETE 23 Dec 2026** — five-language paper rewrite, mixed/band models, collapse audit, baselines, HuRTE case study; `paper/paper.pdf` builds (22 pages) |
 | Phase 5 | Not started (submission) |
 
 Author details (CRediT, corresponding author, affiliation): the user confirmed
@@ -34,12 +35,11 @@ Do not ask for co-author reply sheets again. Gate G1 is closed.
 
 ## What is next
 
-1. Phase 4 paper rewrite (not yet started): wire Phase 2 tables/results, mixed
-   effects with Phase 2 data, and the new languages into `paper/paper.tex`.
-   Inputs are ready and validated: `results/13-phase2-extensions/FINDINGS.md`
-   and `results/14-new-languages/FINDINGS.md`. Keep HuRTE separate (2-way,
-   validation only, majority-baseline caveat).
-2. Phase 5 submission only after the Phase 4 rewrite and user's go-ahead.
+1. Phase 4 is complete: review `paper/paper.pdf` and `paper/SUBMISSION.md`.
+   All Phase 2/3 validators pass and the PDF compiles with no errors or
+   undefined references.
+2. Phase 5 submission only after the user's go-ahead. Do not push; public `main`
+   is still stale by user request.
 
 The exact Phase 2 runbook is in `phase2/README.md`; Phase 3 runbook is in
 `phase3/README.md`. Phase 2 findings are in
@@ -80,6 +80,18 @@ The exact Phase 2 runbook is in `phase2/README.md`; Phase 3 runbook is in
 | `analysis/validate_phase3.py` | Checks downloaded Phase 3 files, keys, LRs, counts, env and manifest |
 | `analysis/phase3_analysis.py` | Builds Phase 3 summaries 01-06 after validation passes |
 | `results/14-new-languages/` | Downloaded Phase 3 outputs, manifest/audit, summary files 01-06, and `FINDINGS.md` |
+
+## Phase 4 file map
+
+| Path | Purpose |
+|---|---|
+| `analysis/phase4_analysis.py` | Five-language summaries 01-13 and HuRTE summaries |
+| `analysis/mixed_effects.py` | Five-language mixed model, band models, five-seed models (14-20); legacy models retained |
+| `results/15-paper-v2/` | Phase 4 summary CSVs (01-13) and mixed-model CSVs (14-20) |
+| `paper/paper.tex` / `paper/paper.pdf` | Rewritten five-language manuscript and compiled 22-page PDF |
+| `paper/tables/` | 15 generated data tables (stale `tab_tests.tex` removed) |
+| `paper/figures/` | 7 regenerated figures |
+| `data/gap_matrix.csv` | Updated study row for the five-language comparison |
 
 ## Change log
 
@@ -122,3 +134,4 @@ New entries go at the bottom. Use `YYYY-MM-DD HH:MM UTC — branch — change �
 - 2026-12-22 19:48 UTC — `publication/phase-2` — `venkatkolluu/phase3-01-urdu-sweep` completed on Kaggle T4: 54 validation + 54 held-out test runs, no errors. Downloaded `ur_validation_results.csv`, `ur_test_results.csv`, `ur_environment.json` into `results/14-new-languages/`; copied data-prep `manifest.json` and `audit.csv` there as well. Pushed `phase3-03-tamil-sweep` while Bengali was running. Next: wait for Bengali, then push/run Tamil and Hungarian.
 - 2026-12-22 20:05 UTC — `publication/phase-2` — `venkatkolluu/phase3-02-bengali-sweep` completed: 54 validation + 54 test runs, no errors; downloaded its 3 outputs. Pushed `phase3-04-hungarian-hurte`. First Tamil and Hungarian sessions errored at preflight because Kaggle did not mount `kernel_sources` (missing `ta/train_50.parquet`, "notebook 04 output not attached") even though pushed metadata listed both sources; deleting and re-pushing both kernels fresh fixed the mount. Both then passed preflight and started training. Next: monitor Tamil (54+54) and Hungarian (45 validation) to completion.
 - 2026-12-23 03:16 UTC — `publication/phase-2` — `phase3-03-tamil-sweep` (54 validation + 54 test) and `phase3-04-hungarian-hurte` (45 validation, no test) completed, no errors. Downloaded `ta_*` and `hu_*` outputs into `results/14-new-languages/`. `python3 analysis/validate_phase3.py` -> PASS (ur/bn/ta 54+54 each, hu 45 validation, no test; keys, LRs, epochs, trainable params, env, manifest/audit all OK). Ran `python3 analysis/phase3_analysis.py` -> files 01-06. Wrote `results/14-new-languages/FINDINGS.md` and updated `README.md`, `results/README.md`, `docs/publication-plan.md`, `phase3/README.md`, and this log. Key findings: IA3 leads 8/9 validation and 9/9 test cells at 500-2,000 across ur/bn/ta, then trails at 20k in all three; collapse 42/162 overall and non-monotone; HuRTE mostly at majority-class floor (40/45 at/below majority accuracy). Next: commit locally on `publication/phase-2` (no push); Phase 4 paper rewrite remains.
+- 2026-12-23 — `publication/phase-2` — Phase 4 paper rewrite complete. Wrote `analysis/phase4_analysis.py` and ran it (`results/15-paper-v2/01-13`), extended/fixed `analysis/mixed_effects.py` and ran it (`results/14-20`), rewrote `analysis/make_tables.py` and `analysis/make_figures.py` and regenerated all 15 tables and 7 figures, updated `data/gap_matrix.csv`, and rewrote `paper/paper.tex` around five 3-way South Asian languages plus the separate Hungarian HuRTE 2-way case study. Updated `paper/SUBMISSION.md`, `README.md`, `results/README.md`, `docs/publication-plan.md`, and this log. Result: `paper/paper.pdf` compiles to 22 pages (7 figures, 15 data tables + CRediT) with no errors, undefined references or overfull boxes; `validate_phase2.py` and `validate_phase3.py` both PASS. Files: `analysis/phase4_analysis.py`, `analysis/mixed_effects.py`, `analysis/make_tables.py`, `analysis/make_figures.py`, `data/gap_matrix.csv`, `results/15-paper-v2/`, `paper/paper.tex`, `paper/paper.pdf`, `paper/tables/`, `paper/figures/`, `paper/SUBMISSION.md`, `README.md`, `results/README.md`, `docs/publication-plan.md`, `WORK_LOG.md`. Next: user review; Phase 5 submission only after go-ahead (no push).

@@ -1,10 +1,14 @@
 # Submission checklist
 
-Status: manuscript compiles (14 pages, `pdflatex` twice, no errors). Not yet submitted.
+Status: Phase 4 complete; manuscript compiles (22 pages, `pdflatex` twice, no
+errors or undefined references; only benign `h` float-specifier warnings). Not
+yet submitted or pushed.
+
 Phase 0 / Phase 1 re-check (21 Dec 2026): citations verified and fixed; public
 `main` is stale (paper and analysis are on local branches, not pushed); CRediT,
 corresponding author, and affiliation confirmed by the author themselves on
-21 Dec 2026.
+21 Dec 2026. Phase 2 and Phase 3 result files validate (`analysis/validate_phase2.py`
+and `analysis/validate_phase3.py` both PASS).
 
 ## Before you upload — blocking items
 
@@ -23,14 +27,13 @@ corresponding author, and affiliation confirmed by the author themselves on
    currently states.
    **Status (21 Dec 2026): DONE by author decision** (same confirmation as item 1).
 3. **Repository URL.** The paper points to `github.com/venkatkollu/indic-peft-comparison`.
-   Confirm it is public and that `paper/paper.pdf` and the analysis scripts are on
-   `main` at submission time.
-   **Status (21 Dec 2026): OPEN (user decision).** The repo is public
-   (`private: false`, HTTP 200), but public `main` is commit `5016b1b` and has no
-   `paper/`, `analysis/`, or `results/11-12`. The work is on local branches
-   (`publication/phase-0-1`, `publication/phase-2`). The user asked for no pushes
-   for now; push only when the user asks, then confirm `main` contains
-   `paper/paper.pdf`.
+   Confirm it is public and that `paper/paper.pdf`, the analysis scripts and the
+   Phase 4 results are on `main` at submission time.
+   **Status: OPEN (user decision).** The repo is public (`private: false`, HTTP 200),
+   but public `main` is commit `5016b1b` and has no `paper/`, `analysis/`, or
+   `results/11-12`. The work is on local branches (`publication/phase-0-1`,
+   `publication/phase-2`). The user asked for no pushes for now; push only when the
+   user asks, then confirm `main` contains `paper/paper.pdf` and `results/15-paper-v2/`.
 4. **DoRA citation year.** Cited as ICML 2024 (`liu2024dora`). Verify against the
    proceedings before submission.
    **Status (21 Dec 2026): VERIFIED.** ICML 2024, PMLR 235:32100-32121 (Liu,
@@ -47,12 +50,12 @@ corresponding author, and affiliation confirmed by the author themselves on
 
 ```
 Title:    Reliability, Not Ranking: A Budget-Conditioned Comparison of LoRA,
-          DoRA and IA3 for Two Indic Languages
+          DoRA and IA3 for Five South Asian Languages
 Authors:  Venkat Kollu, Nune Bindu, Yash Jaiswal, Suri Manoj
 Category: cs.CL (primary), cs.LG (cross-list)
 License:  MIT (matches repository)
-Comments: 14 pages, 7 figures, 9 tables. Code and result files:
-          https://github.com/venkatkollu/indic-peft-comparison
+Comments: 22 pages, 7 figures, 16 tables (15 data tables plus CRediT). Code and
+          result files: https://github.com/venkatkollu/indic-peft-comparison
 Abstract: use the abstract in paper.tex verbatim
 ```
 
@@ -68,50 +71,69 @@ Two-track: a workshop for a fast citable accept, the journal version in parallel
 - LoResLM — low-resource language modelling; closest topical fit.
 - MRL (Multilingual Representation Learning) — the cross-script angle.
 - ENLSP (Efficient NLP and Speech Processing) — the cost/Pareto angle.
-- SIGTYP — if the tokenizer-fragmentation angle is kept.
 - ICON / IndicNLP satellite events — high acceptance odds for Indic empirical work.
+- SIGTYP is a weaker fit now: the tokenizer-fragmentation test is a negative result.
 
-**Mid-tier journals (the 14-page version)**
+**Mid-tier journals (the 22-page version)**
 - **ACM TALLIP** — best topical match for Asian/Indic low-resource NLP.
+- **Natural Language Engineering** — empirical NLP with strong statistical framing.
+- **Journal of Intelligent Information Systems** — systems-oriented evaluation fit.
 - **Natural Language Processing Journal** (Elsevier, open access, APC).
 - **IEEE Access** — broad, fast, accepts rigorous negative/empirical results, APC.
 - **PeerJ Computer Science** — cheaper open access.
 - **MDPI** (Applied Sciences / Information) — fastest, APC, lowest prestige of the set.
 
-**Do not target** ACL/EMNLP main or TACL. Two languages, one backbone, one task and
-three seeds will be rejected on scope regardless of framing.
+**Do not target** ACL/EMNLP main or TACL. Five languages strengthen the scope, but
+the study still has one backbone, one 3-way task family, three main seeds and a
+45-run validation-only 2-way case study, so the top-tier risk is high.
 
 ## Anticipated reviewer objections and where the answer already is
 
 | Objection | Where it is answered |
 |---|---|
-| "Only two languages" | Section 10, first paragraph: the claim defended is the conditional one, not universality |
-| "Only three seeds, so no significance" | Section 3 (statistical policy) and Section 5.4: cell-level sign tests plus effect sizes, no p-hacked pairwise claims |
-| "Sample sizes are small" | Table 3 (collapse table): the paper reports failures instead of hiding them, and Section 4 explains why small cells are unreliable |
-| "IA³'s LR advantage explains everything" | Section 3 and Section 5.1: the LR gap is reported, and the mid-budget lead survives at fixed LR per method |
-| "Stackhouse & Debenedetto found the opposite" | Section 9: named, explained by backbone/objective/LR differences, and used in support of the thesis |
-| "DoRA was not tuned fairly" | Section 10: same LR search for LoRA and DoRA, and DoRA is the more expensive option either way |
-| "Why not full fine-tuning as a baseline?" | Not run. State it as a limitation if asked; do not claim parity with full FT |
+| "Only five languages, one backbone, one task family" | Section 9, Threats to validity: the claim defended is the conditional one; HuRTE is kept separate as a 2-way validation-only case study (Section 5.6) |
+| "Only three seeds, so limited power" | Section 3 statistical policy, Section 4 five-seed check (Hindi/Telugu at 100 and 1,000), Section 9 threats; mixed model plus seed-fixed cell-clustered OLS sensitivity |
+| "Small budgets and collapse distort the results" | Section 4 (Table 2, Figure 2), Table 3 class-balance audit, Section 5.4 robustness: collapsed runs retained; top method unchanged in 26/30 cells when dropped |
+| "The linear mixed model finds no three-way interaction, so is there any method effect?" | Section 5.3 and Table 8: non-monotone band models show a homogeneous IA³ lead at 500–2,000 and a reversal at 20,000 driven mainly by Urdu |
+| "IA³'s learning-rate advantage explains everything" | Section 3: pooled LR protocol fixed per method; Section 5.3 band models; Section 5.8 cost; Section 8 discussion |
+| "Stackhouse and Debenedetto found the opposite" | Section 8: named and explained by backbone, objective and LR-search differences; supports the conditional framing |
+| "DoRA was not tuned fairly" | Section 3: same LR-search protocol for LoRA and DoRA; Section 5.8 and Section 8: DoRA costs 2.1% more parameters and 38.8% more GPU time with no measurable gain |
+| "Why no full fine-tuning baseline?" | Section 9 limitations: not run; blended-parameter method not compared to full FT |
+| "HuRTE is at the majority floor" | Section 5.6 and Table 10: reported as a separate case study; majority baseline and single-class counts shown; no method ranking claimed |
 
 ## Do not add before submission
 
-- No new claims about full-data scale, other languages, or other backbones.
-- No significance claim for the hybrid (8/12, p = 0.39).
-- No claim that collapse is caused by the epoch schedule; 500 and 1000 have identical
-  step counts and 0% vs 39% collapse.
-- No claim of a statistically significant method x budget x language interaction:
-  the Phase 1 mixed-effects LRT gives p = 0.969 (validation) and p = 0.960
-  (held-out test). No claim that class imbalance explains collapse: the audit
-  gives partial Spearman rho = -0.100 (p = 0.770) after controlling for budget.
+- No claim that IA³ is universally best or that a single global ranking holds.
+  The mixed model has no three-way interaction; the mid-budget lead is homogeneous
+  but the 20,000 reversal is heterogeneous across languages (driven mainly by Urdu).
+- No significance claim for the hybrid (8/12, p = 0.388) or for AdaLoRA/VeRA
+  (neither wins any of the six baseline cells).
+- No claim that collapse is caused by the epoch schedule or by class imbalance;
+  the class-balance audit is negative and the 100/1,000 clusters remain unexplained.
+- Do not merge Hungarian HuRTE (2-way, 45 validation runs, no labelled test) into
+  the 3-way grid or mixed model, and do not rank methods from it.
+- Keep the tokenizer result negative: fragmentation does not order method gaps.
+- Bold marks a row maximum, not a significance claim; three-seed intervals are
+  descriptive; every mean retains collapsed runs.
+- No new claims about full-data scale, other backbones, or other task families.
 
-## Phase 1 artifacts (generated, not yet wired into paper.tex)
+## Phase 4 artifacts (generated)
 
-- `results/11-no-gpu-extensions/15_mixed_effects_coefficients.csv`
-- `results/11-no-gpu-extensions/16_mixed_effects_tests.csv`
-- `results/11-no-gpu-extensions/17_collapse_class_balance_audit.csv`
-- `results/11-no-gpu-extensions/18_collapse_balance_tests.csv`
-- `paper/tables/tab_mixed.tex`, `paper/tables/tab_collapse_balance.tex`
-- `results/11-no-gpu-extensions/FINDINGS.md` summarizes both analyses.
+- `analysis/phase4_analysis.py` writes `results/15-paper-v2/01`–`13`: five-language
+  cell summary, AULC, critical budget, collapse rates, rank stability, language
+  association, validation-vs-test gap, split agreement, robustness, efficiency,
+  costs, HuRTE cell summary and HuRTE majority-floor summary.
+- `analysis/mixed_effects.py` writes `results/15-paper-v2/14`–`20`: five-language
+  mixed-model coefficients and tests, band coefficients/tests/contrasts, and
+  five-seed coefficients/tests. Legacy two-language model files in
+  `results/11-no-gpu-extensions/15-16` are retained.
+- `analysis/make_tables.py` writes all 15 data tables in `paper/tables/`;
+  `analysis/make_figures.py` writes all 7 figures in `paper/figures/`;
+  `data/gap_matrix.csv` includes the updated five-language study row.
+- `paper/paper.tex` builds `paper/paper.pdf` (22 pages, 7 figures, 16 tables
+  including CRediT) with no errors or undefined references.
+- Sanity checks: `python3 analysis/validate_phase2.py` PASS,
+  `python3 analysis/validate_phase3.py` PASS.
 
 ## File map for the upload
 
@@ -124,6 +146,9 @@ figures/fig4_gap_matrix.png
 figures/fig5_hybrid_delta.png
 figures/fig6_rank_reversal.png
 figures/fig7_tokenizer.png
-tables/tab_main.tex       tab_aulc.tex   tab_tests.tex   tab_collapse.tex
-tables/tab_cost.tex       tab_hybrid.tex tab_tokenizer.tex tab_prior.tex
+tables/tab_main.tex          tab_test.tex            tab_aulc.tex
+tables/tab_collapse.tex      tab_collapse_balance.tex tab_seeds5.tex
+tables/tab_mixed.tex         tab_mixed_full.tex      tab_bands.tex
+tables/tab_baselines.tex     tab_hu.tex              tab_hybrid.tex
+tables/tab_cost.tex          tab_tokenizer.tex       tab_prior.tex
 ```
