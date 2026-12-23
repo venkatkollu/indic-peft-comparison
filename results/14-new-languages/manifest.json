@@ -1,0 +1,107 @@
+{
+  "phase": "phase3",
+  "seed": 42,
+  "sampling": "Nested StratifiedShuffleSplit on label (largest budget first)",
+  "source": "Same sampling protocol as notebook 02 (Hindi/Telugu)",
+  "max_length": {
+    "ur": 128,
+    "bn": 128,
+    "ta": 128,
+    "hu": 256
+  },
+  "languages": {
+    "ur": {
+      "dataset": "XNLI",
+      "task": "3-way NLI",
+      "num_labels": 3,
+      "budgets": [
+        50,
+        100,
+        500,
+        1000,
+        2000,
+        20000
+      ],
+      "train_pool_rows": 392702,
+      "valid_rows": 2490,
+      "test_rows": 5010,
+      "has_test": true,
+      "valid_duplicates_removed": 0,
+      "split_overlap": {
+        "train_valid": 0,
+        "train_test": 0,
+        "valid_test": 0
+      },
+      "train_duplicates_in_pool": 406
+    },
+    "bn": {
+      "dataset": "IndicXNLI",
+      "task": "3-way NLI",
+      "num_labels": 3,
+      "budgets": [
+        50,
+        100,
+        500,
+        1000,
+        2000,
+        20000
+      ],
+      "train_pool_rows": 392702,
+      "valid_rows": 2490,
+      "test_rows": 5010,
+      "has_test": true,
+      "valid_duplicates_removed": 0,
+      "split_overlap": {
+        "train_valid": 0,
+        "train_test": 0,
+        "valid_test": 0
+      },
+      "train_duplicates_in_pool": 97
+    },
+    "ta": {
+      "dataset": "IndicXNLI",
+      "task": "3-way NLI",
+      "num_labels": 3,
+      "budgets": [
+        50,
+        100,
+        500,
+        1000,
+        2000,
+        20000
+      ],
+      "train_pool_rows": 392702,
+      "valid_rows": 2490,
+      "test_rows": 5010,
+      "has_test": true,
+      "valid_duplicates_removed": 748,
+      "split_overlap": {
+        "train_valid": 0,
+        "train_test": 0,
+        "valid_test": 0
+      },
+      "train_duplicates_in_pool": 84
+    },
+    "hu": {
+      "dataset": "HuRTE",
+      "task": "2-way RTE",
+      "num_labels": 2,
+      "budgets": [
+        50,
+        100,
+        500,
+        1000,
+        2000
+      ],
+      "train_pool_rows": 2132,
+      "valid_rows": 243,
+      "test_rows": null,
+      "has_test": false,
+      "valid_duplicates_removed": 0,
+      "split_overlap": {
+        "train_valid": 0
+      },
+      "train_duplicates_in_pool": 0
+    }
+  }
+}

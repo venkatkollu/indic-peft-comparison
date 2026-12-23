@@ -15,7 +15,7 @@ It says what is happening, what is next, and what changed last.
 5. Keep the user-facing text short and in simple English.
 6. Do not add new claims to `paper/paper.tex` before the Phase 4 rewrite.
 
-## Current state (21 December 2026)
+## Current state (23 December 2026)
 
 | Item | State |
 |---|---|
@@ -24,7 +24,7 @@ It says what is happening, what is next, and what changed last.
 | Phase 0 | Done, except the public `main` push (not allowed by the user) |
 | Phase 1 | Done (mixed-effects model, collapse audit, tables, citations) |
 | Phase 2 | **COMPLETE and validated 22 Dec 2026 (24+24 seeds5 runs, 64 LR search, 36+36 baseline runs)** |
-| Phase 3 | **IN PROGRESS** — tokenizer step DONE; data-prep + 4 training notebooks built and locally verified on CPU (22 Dec); Kaggle runs next |
+| Phase 3 | **COMPLETE and validated 23 Dec 2026** — `ur`/`bn`/`ta` 54 validation + 54 test runs each; `hu` HuRTE 45 validation runs (no labeled test); outputs in `results/14-new-languages/`; validator PASS; summaries 01-06 and `FINDINGS.md` written |
 | Phase 4 | Not started (paper rewrite) |
 | Phase 5 | Not started (submission) |
 
@@ -34,20 +34,17 @@ Do not ask for co-author reply sheets again. Gate G1 is closed.
 
 ## What is next
 
-1. Phase 3 Kaggle runs (code ready, locally verified 22 Dec): run
-   `venkatkolluu/phase3-00-data-prep` on CPU first, then the four T4 notebooks
-   (`phase3-01-urdu-sweep`, `phase3-02-bengali-sweep`, `phase3-03-tamil-sweep`,
-   `phase3-04-hungarian-hurte`) one at a time. Scope: 162 validation + 162 test
-   runs for `ur`/`bn`/`ta` (54+54 each) and 45 validation runs for `hu` (no
-   labeled test). Tokenizer numbers are in
-   `results/12-tokenizer-analysis/FINDINGS.md`; note Urdu is low-fertility
-   (1.34 subwords/word), so treat it as a script-controlled null/weak contrast.
-   Runbook is in `phase3/README.md`.
-2. Phase 4 paper rewrite (not yet started): wire Phase 2 tables/results, mixed
+1. Phase 4 paper rewrite (not yet started): wire Phase 2 tables/results, mixed
    effects with Phase 2 data, and the new languages into `paper/paper.tex`.
+   Inputs are ready and validated: `results/13-phase2-extensions/FINDINGS.md`
+   and `results/14-new-languages/FINDINGS.md`. Keep HuRTE separate (2-way,
+   validation only, majority-baseline caveat).
+2. Phase 5 submission only after the Phase 4 rewrite and user's go-ahead.
 
-The exact Phase 2 runbook is in `phase2/README.md`; Phase 2 findings are in
-`results/13-phase2-extensions/FINDINGS.md`.
+The exact Phase 2 runbook is in `phase2/README.md`; Phase 3 runbook is in
+`phase3/README.md`. Phase 2 findings are in
+`results/13-phase2-extensions/FINDINGS.md`; Phase 3 findings are in
+`results/14-new-languages/FINDINGS.md`.
 
 ## Decision gates
 
@@ -56,7 +53,7 @@ The exact Phase 2 runbook is in `phase2/README.md`; Phase 2 findings are in
 | G1 — CRediT + corresponding author | CLOSED by the user (21 Dec 2026) |
 | G2 — does class imbalance explain collapse? | NO (Phase 1 audit; skip stratified re-runs) |
 | G3 — Urdu tokenizer/data check | CLOSED 22 Dec 2026 — tokenizer numbers computed; XNLI `ur` splits verified in local data-prep run: train 392,702 / validation 2,490 / test 5,010, balanced labels, zero split overlaps, zero validation duplicates; 0% truncated at max_length 128. |
-| G4 — Kaggle GPU quota | Checked 21 Dec 2026: 108,000 s allowed, 0 s used, refresh 26 Dec 2026 |
+| G4 — Kaggle GPU quota | 23 Dec 2026: 8.33 h used of 30 h for the cycle (21.67 h remaining, refresh 26 Dec 2026). Phase 3 used about 5 GPU-hours including the two quick retries. |
 
 ## Phase 2 file map
 
@@ -82,6 +79,7 @@ The exact Phase 2 runbook is in `phase2/README.md`; Phase 2 findings are in
 | `scripts/build_phase3_notebooks.py` | Builds all five Phase 3 notebooks from readable cell sources |
 | `analysis/validate_phase3.py` | Checks downloaded Phase 3 files, keys, LRs, counts, env and manifest |
 | `analysis/phase3_analysis.py` | Builds Phase 3 summaries 01-06 after validation passes |
+| `results/14-new-languages/` | Downloaded Phase 3 outputs, manifest/audit, summary files 01-06, and `FINDINGS.md` |
 
 ## Change log
 
@@ -121,3 +119,6 @@ New entries go at the bottom. Use `YYYY-MM-DD HH:MM UTC — branch — change �
 - 2026-12-22 — `publication/phase-2` — Added `scripts/build_phase3_notebooks.py` and generated `phase3/00-data-prep.ipynb` plus four training notebooks (`01-urdu-sweep`, `02-bengali-sweep`, `03-tamil-sweep`, `04-hungarian-hurte`). Corrected counts in `docs/publication-plan.md`: 54 validation + 54 test per 3-way language; Hungarian 45 validation runs (5 budgets, no labeled test). Data prep ran end-to-end locally on CPU (counts, balance, nesting, overlap, audit pass; Tamil dev 3,238 -> 2,490). All four training notebooks passed local CPU end-to-end tests with a tiny XLM-R model (preflight, train, adapter/classifier save, reload check, val/test CSVs, resume). Added `phase3/README.md`; closed gate G3. Files: `phase3/*.ipynb`, `phase3/README.md`, `scripts/build_phase3_notebooks.py`, `docs/publication-plan.md`, `WORK_LOG.md`. Next: commit, then push and run `phase3-00-data-prep` on Kaggle CPU and the four T4 sweeps one at a time.
 - 2026-12-22 17:45 UTC — `publication/phase-2` — Committed Phase 3 notebooks as `19fe21d`. Pushed `venkatkolluu/phase3-00-data-prep` (CPU, no GPU) to Kaggle; it completed and its output was downloaded to `/tmp/opencode/phase3_data_prep_out` with the expected `data/processed/{ur,bn,ta,hu}` layout, `manifest.json`, and `audit.csv`. Added `analysis/validate_phase3.py` and tested it on a synthetic fixture (PASS), a missing directory (FAIL), and one dropped test row (FAIL). Pushed `venkatkolluu/phase3-01-urdu-sweep` and `venkatkolluu/phase3-02-bengali-sweep` (T4) — both queued. Files: `analysis/validate_phase3.py`, `phase3/README.md`, `WORK_LOG.md`. Next: wait for the Kaggle GPU queue, monitor Urdu/Bengali runs, then run Tamil and Hungarian.
 - 2026-12-22 18:16 UTC — `publication/phase-2` — Added `analysis/phase3_analysis.py` (summary files 01-06: cell summary, rank stability, collapse rates with Wilson intervals, method summary, validation-vs-test gap, tokenizer-vs-rank gap) and tested it on the synthetic fixture. Kaggle status: `phase3-00-data-prep` is COMPLETE; `phase3-01-urdu-sweep` and re-pushed `phase3-02-bengali-sweep` are still QUEUED (GPU queue). Files: `analysis/phase3_analysis.py`, `phase3/README.md`, `WORK_LOG.md`. Next: wait for T4 sessions to start; then monitor logs and download outputs.
+- 2026-12-22 19:48 UTC — `publication/phase-2` — `venkatkolluu/phase3-01-urdu-sweep` completed on Kaggle T4: 54 validation + 54 held-out test runs, no errors. Downloaded `ur_validation_results.csv`, `ur_test_results.csv`, `ur_environment.json` into `results/14-new-languages/`; copied data-prep `manifest.json` and `audit.csv` there as well. Pushed `phase3-03-tamil-sweep` while Bengali was running. Next: wait for Bengali, then push/run Tamil and Hungarian.
+- 2026-12-22 20:05 UTC — `publication/phase-2` — `venkatkolluu/phase3-02-bengali-sweep` completed: 54 validation + 54 test runs, no errors; downloaded its 3 outputs. Pushed `phase3-04-hungarian-hurte`. First Tamil and Hungarian sessions errored at preflight because Kaggle did not mount `kernel_sources` (missing `ta/train_50.parquet`, "notebook 04 output not attached") even though pushed metadata listed both sources; deleting and re-pushing both kernels fresh fixed the mount. Both then passed preflight and started training. Next: monitor Tamil (54+54) and Hungarian (45 validation) to completion.
+- 2026-12-23 03:16 UTC — `publication/phase-2` — `phase3-03-tamil-sweep` (54 validation + 54 test) and `phase3-04-hungarian-hurte` (45 validation, no test) completed, no errors. Downloaded `ta_*` and `hu_*` outputs into `results/14-new-languages/`. `python3 analysis/validate_phase3.py` -> PASS (ur/bn/ta 54+54 each, hu 45 validation, no test; keys, LRs, epochs, trainable params, env, manifest/audit all OK). Ran `python3 analysis/phase3_analysis.py` -> files 01-06. Wrote `results/14-new-languages/FINDINGS.md` and updated `README.md`, `results/README.md`, `docs/publication-plan.md`, `phase3/README.md`, and this log. Key findings: IA3 leads 8/9 validation and 9/9 test cells at 500-2,000 across ur/bn/ta, then trails at 20k in all three; collapse 42/162 overall and non-monotone; HuRTE mostly at majority-class floor (40/45 at/below majority accuracy). Next: commit locally on `publication/phase-2` (no push); Phase 4 paper rewrite remains.

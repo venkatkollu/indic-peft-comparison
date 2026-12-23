@@ -16,6 +16,7 @@ were moved to `artifacts/` (gitignored, ~830 MB) and are indexed by
 | `11-no-gpu-extensions/` | **new analysis** — AULC, critical budget, sign tests, rank stability, cost, collapse rates, robustness (files 01-14), mixed-effects models (15-16), collapse class-balance audit (17-18); read `FINDINGS.md` first | `analysis/no_gpu_extension.py`, `analysis/mixed_effects.py`, `analysis/collapse_balance_audit.py` |
 | `12-tokenizer-analysis/` | tokenizer fragmentation for Hindi and Telugu, plus Phase 3 stats for Bengali, Tamil, Urdu, Swahili, Hungarian (HuRTE) and `FINDINGS.md` | `analysis/tokenizer_analysis.py` |
 | `13-phase2-extensions/` | **Phase 2 done** — seeds 5 at 100/1,000 (24 validation + 24 test), AdaLoRA/VeRA LR search (64) + baselines (36 validation + 36 test), plus analysis files 01-06 and `FINDINGS.md` (read first) | Kaggle `phase2/01-seeds5.ipynb`, `phase2/02-new-baselines.ipynb`; `analysis/phase2_analysis.py` |
+| `14-new-languages/` | **Phase 3 done** — Urdu/Bengali/Tamil full sweeps (54 validation + 54 test each), Hungarian HuRTE 2-way case study (45 validation, no test), manifest/audit, analysis files 01-06, and `FINDINGS.md` (read first) | Kaggle `phase3/*.ipynb`; `analysis/phase3_analysis.py`, `analysis/validate_phase3.py` |
 
 ## Which file should I read first?
 
@@ -29,9 +30,12 @@ were moved to `artifacts/` (gitignored, ~830 MB) and are indexed by
 ## Notes
 
 - **Phase 2 results:** `13-phase2-extensions/FINDINGS.md` (seeds 5 and AdaLoRA/VeRA baselines)
+- **Phase 3 results:** `14-new-languages/FINDINGS.md` (Urdu, Bengali, Tamil, HuRTE)
 - **Tokenizer / Phase 3 languages:** `12-tokenizer-analysis/FINDINGS.md`
 - `13-phase2-extensions/` is validated and complete: run `python3 analysis/validate_phase2.py`
   and `python3 analysis/phase2_analysis.py` to reproduce its summary CSVs.
+- `14-new-languages/` is validated and complete: run `python3 analysis/validate_phase3.py`
+  and `python3 analysis/phase3_analysis.py` to reproduce its summary CSVs.
 
 - `06-results-analysis/README.md` explains the CI construction and why
   `rank_order_changes.csv` is descriptive only.
