@@ -14,9 +14,10 @@ test five-language grid and 45 HuRTE validation runs) and `next to do .txt`.
 - Kaggle holds the notebooks with outputs (private, T4). Kaggle MCP is connected
   to this repo (`docs/kaggle-mcp-setup.md`).
 - Blocking items before submission are administrative: the public repo `main`
-  still points to the stale commit (no pushes by user request), so the URL/PDF
-  check is open. CRediT, affiliation and citation checks are closed
-  (`paper/SUBMISSION.md`).
+  was updated on 23 Dec 2026 after user go-ahead (paper, analysis, results and
+  arXiv bundle are public). CRediT, affiliation and citation checks are closed
+  (`paper/SUBMISSION.md`). The remaining Phase 5 step is the external arXiv /
+  venue upload, which needs the author's account and venue choice.
 - Remaining reviewer weak points, now answered in the paper: one backbone/task
   family and three main seeds (threats + five-seed check); unexplained collapse
   at 100/1,000 examples (reported as data, class-balance audit negative); the
@@ -206,7 +207,7 @@ Helper for one-off calls without an agent session:
 |---|---|---|
 | 1. CRediT + corresponding author | **DONE** | Confirmed by the author on 21 December 2026: the author completed all co-author, CRediT, corresponding-author, and affiliation checks. No co-author reply sheet is needed. `docs/author-confirmation.md` is kept for the record only. |
 | 2. Notebooks public / exported and linked | **PARTIAL** | Notebooks 00-10 are exported in `notebooks/`; README and the paper now point to that run archive. Kaggle copies are still private. The Kaggle MCP has 76 tools but no notebook-visibility update tool, so making them public needs the Kaggle web UI (or a deliberate new push/version). |
-| 3. Public repo URL and `main` matches PDF | **OPEN (user decision)** | Repo is public (GitHub API: `private: false`, HTTP 200), but `origin/main` is commit `5016b1b` and has no `paper/`, `analysis/`, or `results/11-12`. All new work is on local branches (`publication/phase-0-1`, `publication/phase-2`); the user asked for **no pushes** for now. Push only when the user asks. |
+| 3. Public repo URL and `main` matches PDF | **DONE (23 Dec 2026)** | Repo is public; `main` was fast-forwarded and pushed after user go-ahead, so it now contains `paper/`, `analysis/` and `results/11-12` through `results/15-paper-v2/`. |
 | 4. Verify DoRA and Antolic citations | **DONE** | DoRA verified: ICML 2024, PMLR 235:32100-32121 (bibitem updated). Antolic & Bagic Babac verified: J. Intell. Inf. Syst. 65(1), Article 3 (2027; online 27 Nov 2026), doi:10.1007/s10844-026-01097-w. Fixed the misspelled surname (`Babic` to `Bagic`) and the issue number in `paper/paper.tex`. |
 | 5. Update `paper/SUBMISSION.md` | **DONE** | Status and blocking-item notes updated with the checks above. |
 

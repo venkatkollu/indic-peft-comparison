@@ -6,9 +6,10 @@ It says what is happening, what is next, and what changed last.
 ## Rules for agents
 
 1. Read this file and `docs/publication-plan.md` before you do anything.
-2. Do all work on a local branch. Never push. Never change `main`.
-   - `main` and `origin/main` stay at `5016b1b` (the stale public commit).
-   - Current work branch: `publication/phase-2` (based on `publication/phase-0-1`, which is based on `main`).
+2. Do all work on a local branch. Never push or change `main` without an
+   explicit user go-ahead. On 23 Dec 2026 the user gave the go-ahead; `main` was
+   fast-forwarded to the Phase 4 work and pushed (previous stale tip: `5016b1b`).
+   - Current work branch: `publication/phase-2` (based on `publication/phase-0-1`, which is based on the old `main`).
 3. Do not commit credentials, tokens, `.agents/`, `.freebuff/`, or `next to do .txt`.
 4. Update this file after every change you make. Add one entry at the bottom of
    `Change log` with: date, branch, what changed, files, result, next step.
@@ -20,7 +21,7 @@ It says what is happening, what is next, and what changed last.
 
 | Item | State |
 |---|---|
-| `main` / `origin/main` | `5016b1b` — do not touch, do not push |
+| `main` / `origin/main` | Updated 23 Dec 2026 after user go-ahead — contains Phase 4 paper, analysis and results (previous stale tip was `5016b1b`) |
 | Local work branches | `publication/phase-0-1` (`183b9d4`), `publication/phase-2` (current) |
 | Phase 0 | Done, except the public `main` push (not allowed by the user) |
 | Phase 1 | Done (mixed-effects model, collapse audit, tables, citations) |
@@ -38,8 +39,9 @@ Do not ask for co-author reply sheets again. Gate G1 is closed.
 1. Phase 4 is complete: review `paper/paper.pdf` and `paper/SUBMISSION.md`.
    All Phase 2/3 validators pass and the PDF compiles with no errors or
    undefined references.
-2. Phase 5 submission only after the user's go-ahead. Do not push; public `main`
-   is still stale by user request.
+2. Phase 5: the repo is now public and up to date, and
+   `paper/arxiv-submission.tar.gz` is ready. Remaining step is the external
+   arXiv / venue upload, which needs the user's account and venue choice.
 
 The exact Phase 2 runbook is in `phase2/README.md`; Phase 3 runbook is in
 `phase3/README.md`. Phase 2 findings are in
@@ -135,3 +137,4 @@ New entries go at the bottom. Use `YYYY-MM-DD HH:MM UTC — branch — change �
 - 2026-12-22 20:05 UTC — `publication/phase-2` — `venkatkolluu/phase3-02-bengali-sweep` completed: 54 validation + 54 test runs, no errors; downloaded its 3 outputs. Pushed `phase3-04-hungarian-hurte`. First Tamil and Hungarian sessions errored at preflight because Kaggle did not mount `kernel_sources` (missing `ta/train_50.parquet`, "notebook 04 output not attached") even though pushed metadata listed both sources; deleting and re-pushing both kernels fresh fixed the mount. Both then passed preflight and started training. Next: monitor Tamil (54+54) and Hungarian (45 validation) to completion.
 - 2026-12-23 03:16 UTC — `publication/phase-2` — `phase3-03-tamil-sweep` (54 validation + 54 test) and `phase3-04-hungarian-hurte` (45 validation, no test) completed, no errors. Downloaded `ta_*` and `hu_*` outputs into `results/14-new-languages/`. `python3 analysis/validate_phase3.py` -> PASS (ur/bn/ta 54+54 each, hu 45 validation, no test; keys, LRs, epochs, trainable params, env, manifest/audit all OK). Ran `python3 analysis/phase3_analysis.py` -> files 01-06. Wrote `results/14-new-languages/FINDINGS.md` and updated `README.md`, `results/README.md`, `docs/publication-plan.md`, `phase3/README.md`, and this log. Key findings: IA3 leads 8/9 validation and 9/9 test cells at 500-2,000 across ur/bn/ta, then trails at 20k in all three; collapse 42/162 overall and non-monotone; HuRTE mostly at majority-class floor (40/45 at/below majority accuracy). Next: commit locally on `publication/phase-2` (no push); Phase 4 paper rewrite remains.
 - 2026-12-23 — `publication/phase-2` — Phase 4 paper rewrite complete. Wrote `analysis/phase4_analysis.py` and ran it (`results/15-paper-v2/01-13`), extended/fixed `analysis/mixed_effects.py` and ran it (`results/14-20`), rewrote `analysis/make_tables.py` and `analysis/make_figures.py` and regenerated all 15 tables and 7 figures, updated `data/gap_matrix.csv`, and rewrote `paper/paper.tex` around five 3-way South Asian languages plus the separate Hungarian HuRTE 2-way case study. Updated `paper/SUBMISSION.md`, `README.md`, `results/README.md`, `docs/publication-plan.md`, and this log. Result: `paper/paper.pdf` compiles to 22 pages (7 figures, 15 data tables + CRediT) with no errors, undefined references or overfull boxes; `validate_phase2.py` and `validate_phase3.py` both PASS. Files: `analysis/phase4_analysis.py`, `analysis/mixed_effects.py`, `analysis/make_tables.py`, `analysis/make_figures.py`, `data/gap_matrix.csv`, `results/15-paper-v2/`, `paper/paper.tex`, `paper/paper.pdf`, `paper/tables/`, `paper/figures/`, `paper/SUBMISSION.md`, `README.md`, `results/README.md`, `docs/publication-plan.md`, `WORK_LOG.md`. Next: user review; Phase 5 submission only after go-ahead (no push).
+- 2026-12-23 — `main` / `publication/phase-2` — User gave go-ahead after Phase 4. Built `paper/arxiv-submission.tar.gz` (paper.tex + 15 tables + 7 figures; test-compiled from a clean extraction to 22 pages, no errors) and updated `paper/SUBMISSION.md`, `docs/publication-plan.md`, and this log for the public-main/arXiv status. Fast-forwarded `main` to the Phase 4 work and pushed to `origin`; verified public repo contents. Result: public `main` now contains the paper, analysis, results and arXiv bundle. Files: `paper/arxiv-submission.tar.gz`, `paper/SUBMISSION.md`, `docs/publication-plan.md`, `WORK_LOG.md`. Next: user uploads the bundle to arXiv / chosen venue; no further repo action pending.

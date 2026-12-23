@@ -1,14 +1,16 @@
 # Submission checklist
 
-Status: Phase 4 complete; manuscript compiles (22 pages, `pdflatex` twice, no
-errors or undefined references; only benign `h` float-specifier warnings). Not
-yet submitted or pushed.
+Status: Phase 4 complete and pushed to public `main` on 23 December 2026 after
+user go-ahead; manuscript compiles (22 pages, `pdflatex` twice, no errors or
+undefined references; only benign `h` float-specifier warnings). arXiv upload
+bundle ready at `paper/arxiv-submission.tar.gz`. Not yet submitted to arXiv or a
+venue; those uploads need the author's account and venue choice.
 
 Phase 0 / Phase 1 re-check (21 Dec 2026): citations verified and fixed; public
-`main` is stale (paper and analysis are on local branches, not pushed); CRediT,
-corresponding author, and affiliation confirmed by the author themselves on
-21 Dec 2026. Phase 2 and Phase 3 result files validate (`analysis/validate_phase2.py`
-and `analysis/validate_phase3.py` both PASS).
+`main` was stale before the 23 Dec 2026 push; CRediT, corresponding author, and
+affiliation confirmed by the author themselves on 21 Dec 2026. Phase 2 and Phase
+3 result files validate (`analysis/validate_phase2.py` and
+`analysis/validate_phase3.py` both PASS).
 
 ## Before you upload — blocking items
 
@@ -29,11 +31,10 @@ and `analysis/validate_phase3.py` both PASS).
 3. **Repository URL.** The paper points to `github.com/venkatkollu/indic-peft-comparison`.
    Confirm it is public and that `paper/paper.pdf`, the analysis scripts and the
    Phase 4 results are on `main` at submission time.
-   **Status: OPEN (user decision).** The repo is public (`private: false`, HTTP 200),
-   but public `main` is commit `5016b1b` and has no `paper/`, `analysis/`, or
-   `results/11-12`. The work is on local branches (`publication/phase-0-1`,
-   `publication/phase-2`). The user asked for no pushes for now; push only when the
-   user asks, then confirm `main` contains `paper/paper.pdf` and `results/15-paper-v2/`.
+   **Status (23 Dec 2026): DONE after user go-ahead.** The repo is public
+   (`private: false`), `main` now contains `paper/paper.pdf`, the analysis
+   scripts and `results/15-paper-v2/`, and `paper/arxiv-submission.tar.gz` is
+   ready for the arXiv upload.
 4. **DoRA citation year.** Cited as ICML 2024 (`liu2024dora`). Verify against the
    proceedings before submission.
    **Status (21 Dec 2026): VERIFIED.** ICML 2024, PMLR 235:32100-32121 (Liu,
@@ -59,9 +60,10 @@ Comments: 22 pages, 7 figures, 16 tables (15 data tables plus CRediT). Code and
 Abstract: use the abstract in paper.tex verbatim
 ```
 
-Upload `paper.tex`, `paper/figures/*.png`, and `paper/tables/*.tex`. The tables are
-`\input` files, so they must travel with the source; alternatively run
-`python3 analysis/make_tables.py` and copy the directory.
+Upload `paper/arxiv-submission.tar.gz` (or `paper.tex`, `paper/figures/*.png`, and
+`paper/tables/*.tex`) to arXiv with the metadata above. The tables are `\input`
+files, so they must travel with the source; the tarball was test-compiled from a
+clean extraction (22 pages, no errors).
 
 ## Where to send it
 
